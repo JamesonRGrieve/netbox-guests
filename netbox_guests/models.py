@@ -58,6 +58,16 @@ class GuestMount(NetBoxModel):
             "its volid (volume 'storage:subvol-<vmid>-disk-N'). Empty for a host bind path."
         ),
     )
+    moved_from_path = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        db_default="",
+        help_text=(
+            "The path this volume was first allocated and mounted at, when the guest's existing data was then "
+            "moved onto it and the mount repathed to `path` on purpose. Empty: the mount was never repathed."
+        ),
+    )
 
     class Meta:
         ordering = ["virtual_machine", "mp"]

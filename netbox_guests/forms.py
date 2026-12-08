@@ -20,12 +20,12 @@ class GuestMountForm(NetBoxModelForm):
     virtual_machine = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
 
     fieldsets = (
-        FieldSet("virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", name="Mount"),
+        FieldSet("virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path", name="Mount"),
     )
 
     class Meta:
         model = GuestMount
-        fields = ["virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", "tags"]
+        fields = ["virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path", "tags"]
 
 
 class GuestMountFilterForm(NetBoxModelFilterSetForm):

@@ -52,7 +52,7 @@ class GuestMountAPITest(*_CRUD):
             {"virtual_machine": vm.pk, "mp": 12, "volume": "local:12", "path": "/z"},
             {
                 "virtual_machine": vm.pk, "mp": 13, "volume": "db-mariadb:subvol-122-disk-1",
-                "path": "/var/lib/mysql", "backup": True, "size_gib": 16,
+                "path": "/var/lib/mysql", "backup": True, "size_gib": 16, "moved_from_path": "/var/lib/mysql-front",
             },
         ]
 
