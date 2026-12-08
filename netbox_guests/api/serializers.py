@@ -26,7 +26,7 @@ class GuestMountSerializer(NetBoxModelSerializer):
         model = GuestMount
         fields = [
             "id", "url", "display", "virtual_machine", "mp", "volume", "path", "read_only",
-            "backup", "size_gib", "tags", "custom_fields", "created", "last_updated",
+            "backup", "size_gib", "moved_from_path", "tags", "custom_fields", "created", "last_updated",
         ]
         brief_fields = ["id", "url", "display", "virtual_machine", "mp", "path"]
 

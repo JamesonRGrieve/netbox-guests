@@ -29,7 +29,7 @@ class GuestMountFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = GuestMount
-        fields = ["id", "mp", "volume", "path", "read_only", "backup", "size_gib"]
+        fields = ["id", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path"]
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(volume__icontains=value) | Q(path__icontains=value))
