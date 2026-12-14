@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from netbox.views import generic
 from . import filtersets, forms, models, tables
+from .detail import GenericDetailView
 
 
-class GuestMountView(generic.ObjectView):
+class GuestMountView(GenericDetailView):
     queryset = models.GuestMount.objects.all()
 
 
@@ -28,7 +29,7 @@ class GuestMountBulkDeleteView(generic.BulkDeleteView):
     table = tables.GuestMountTable
 
 
-class GuestDeviceView(generic.ObjectView):
+class GuestDeviceView(GenericDetailView):
     queryset = models.GuestDevice.objects.all()
 
 
@@ -53,7 +54,7 @@ class GuestDeviceBulkDeleteView(generic.BulkDeleteView):
     table = tables.GuestDeviceTable
 
 
-class GuestProfileView(generic.ObjectView):
+class GuestProfileView(GenericDetailView):
     queryset = models.GuestProfile.objects.all()
 
 
@@ -78,7 +79,7 @@ class GuestProfileBulkDeleteView(generic.BulkDeleteView):
     table = tables.GuestProfileTable
 
 
-class BackupJobView(generic.ObjectView):
+class BackupJobView(GenericDetailView):
     queryset = models.BackupJob.objects.all()
 
 
@@ -103,7 +104,7 @@ class BackupJobBulkDeleteView(generic.BulkDeleteView):
     table = tables.BackupJobTable
 
 
-class PveStorageView(generic.ObjectView):
+class PveStorageView(GenericDetailView):
     queryset = models.PveStorage.objects.all()
 
 
@@ -128,7 +129,7 @@ class PveStorageBulkDeleteView(generic.BulkDeleteView):
     table = tables.PveStorageTable
 
 
-class GuestInterfaceConfigView(generic.ObjectView):
+class GuestInterfaceConfigView(GenericDetailView):
     queryset = models.GuestInterfaceConfig.objects.all()
 
 
