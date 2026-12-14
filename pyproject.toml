@@ -25,6 +25,10 @@ Repository = "https://github.com/JamesonRGrieve/netbox-guests"
 [tool.setuptools.packages.find]
 include = ["netbox_guests*"]
 
+[tool.setuptools.package-data]
+# Templates must ship in the wheel: prod installs a non-editable wheel from git.
+netbox_guests = ["templates/**/*.html"]
+
 [tool.black]
 line-length = 100
 
