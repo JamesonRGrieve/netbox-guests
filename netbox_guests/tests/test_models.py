@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """GuestMount model tests against a real DB (no mocks): creation, str/url, the (vm, mp) unique
 constraint, and CASCADE when the parent VM is deleted."""
+
 from django.db import transaction
 from django.db.utils import IntegrityError
 from django.test import TestCase
@@ -14,9 +15,7 @@ class GuestMountModelTest(TestCase):
         cls.vm = make_vm("ct-101")
 
     def test_create_str_and_url(self):
-        m = GuestMount.objects.create(
-            virtual_machine=self.vm, mp=0, volume="local-zfs:vol-0", path="/data"
-        )
+        m = GuestMount.objects.create(virtual_machine=self.vm, mp=0, volume="local-zfs:vol-0", path="/data")
         self.assertEqual(str(m), f"{self.vm}: mp0 → /data")
         self.assertIn("/plugins/guests/mounts/", m.get_absolute_url())
         self.assertFalse(m.read_only)
@@ -25,8 +24,12 @@ class GuestMountModelTest(TestCase):
         bind = GuestMount.objects.create(virtual_machine=self.vm, mp=0, volume="/host/dir", path="/a")
         self.assertIsNone(bind.size_gib)
         vol = GuestMount.objects.create(
-            virtual_machine=self.vm, mp=1, volume="db-mariadb:subvol-122-disk-1", path="/var/lib/mysql",
-            backup=True, size_gib=16,
+            virtual_machine=self.vm,
+            mp=1,
+            volume="db-mariadb:subvol-122-disk-1",
+            path="/var/lib/mysql",
+            backup=True,
+            size_gib=16,
         )
         vol.refresh_from_db()
         self.assertEqual(vol.size_gib, 16)
@@ -55,7 +58,10 @@ class GuestDeviceModelTest(TestCase):
 
     def test_create_str_and_url(self):
         d = GuestDevice.objects.create(
-            virtual_machine=self.vm, kind="gpu", selector="/dev/nvidia0", index=0,
+            virtual_machine=self.vm,
+            kind="gpu",
+            selector="/dev/nvidia0",
+            index=0,
             cgroup_allow="c 195:* rwm",
         )
         self.assertEqual(str(d), f"{self.vm}: gpu//dev/nvidia0")

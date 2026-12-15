@@ -2,7 +2,12 @@
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
 from .models import (
-    BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage,
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestProfile,
+    PveStorage,
 )
 
 
@@ -16,8 +21,19 @@ class GuestMountTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model = GuestMount
         fields = (
-            "pk", "id", "virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path", "tags",
-            "created", "last_updated",
+            "pk",
+            "id",
+            "virtual_machine",
+            "mp",
+            "volume",
+            "path",
+            "read_only",
+            "backup",
+            "size_gib",
+            "moved_from_path",
+            "tags",
+            "created",
+            "last_updated",
         )
         default_columns = ("virtual_machine", "mp", "volume", "path", "read_only", "backup")
 
@@ -31,8 +47,20 @@ class GuestDeviceTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model = GuestDevice
         fields = (
-            "pk", "id", "virtual_machine", "kind", "selector", "index", "cgroup_allow",
-            "mount_entry", "mode", "gid", "description", "tags", "created", "last_updated",
+            "pk",
+            "id",
+            "virtual_machine",
+            "kind",
+            "selector",
+            "index",
+            "cgroup_allow",
+            "mount_entry",
+            "mode",
+            "gid",
+            "description",
+            "tags",
+            "created",
+            "last_updated",
         )
         default_columns = ("virtual_machine", "kind", "selector", "index", "cgroup_allow")
 
@@ -56,15 +84,49 @@ class GuestProfileTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model = GuestProfile
         fields = (
-            "pk", "id", "virtual_machine", "guest_type", "vmid", "node", "pool", "storage",
-            "onboot", "start", "protection", "manage_journald", "sandbox_of", "backup_job", "swap",
+            "pk",
+            "id",
+            "virtual_machine",
+            "guest_type",
+            "vmid",
+            "node",
+            "pool",
+            "storage",
+            "onboot",
+            "start",
+            "protection",
+            "manage_journald",
+            "sandbox_of",
+            "backup_job",
+            "swap",
             "unprivileged",
             "features",
-            "ostemplate", "template", "image", "iso", "bios", "cpu_type", "sockets", "numa",
-            "agent", "cloud_init", "cpu_units", "balloon", "memory_shares", "bao_secret_path", "tags", "created", "last_updated",
+            "ostemplate",
+            "template",
+            "image",
+            "iso",
+            "bios",
+            "cpu_type",
+            "sockets",
+            "numa",
+            "agent",
+            "cloud_init",
+            "cpu_units",
+            "balloon",
+            "memory_shares",
+            "bao_secret_path",
+            "tags",
+            "created",
+            "last_updated",
         )
         default_columns = (
-            "virtual_machine", "guest_type", "vmid", "node", "storage", "onboot", "unprivileged",
+            "virtual_machine",
+            "guest_type",
+            "vmid",
+            "node",
+            "storage",
+            "onboot",
+            "unprivileged",
         )
 
 
@@ -82,9 +144,23 @@ class BackupJobTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model = BackupJob
         fields = (
-            "pk", "id", "node", "job_id", "storage", "schedule", "mode", "enabled",
-            "notes_template", "repeat_missed", "notification_mode", "pbs_change_detection_mode", "vmids",
-            "description", "tags", "created", "last_updated",
+            "pk",
+            "id",
+            "node",
+            "job_id",
+            "storage",
+            "schedule",
+            "mode",
+            "enabled",
+            "notes_template",
+            "repeat_missed",
+            "notification_mode",
+            "pbs_change_detection_mode",
+            "vmids",
+            "description",
+            "tags",
+            "created",
+            "last_updated",
         )
         default_columns = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
 
@@ -103,9 +179,23 @@ class PveStorageTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model = PveStorage
         fields = (
-            "pk", "id", "node", "storage_id", "type", "server", "port", "datastore", "username",
-            "bao_secret_path", "fingerprint", "content", "enabled", "description", "tags",
-            "created", "last_updated",
+            "pk",
+            "id",
+            "node",
+            "storage_id",
+            "type",
+            "server",
+            "port",
+            "datastore",
+            "username",
+            "bao_secret_path",
+            "fingerprint",
+            "content",
+            "enabled",
+            "description",
+            "tags",
+            "created",
+            "last_updated",
         )
         default_columns = ("node", "storage_id", "type", "server", "datastore", "enabled")
 

@@ -6,6 +6,7 @@ the fleet-wide unique VMID, the node FK refusing to vanish under its guests, ``c
 intent that belongs to the other guest kind, the sandbox self-reference guard, and CASCADE from
 the parent VM / interface.
 """
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
@@ -34,8 +35,12 @@ class GuestProfileModelTest(TestCase):
 
     def test_create_str_and_url(self):
         p = GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER,
-            vmid=101, node=self.node, storage="local-zfs", onboot=True,
+            virtual_machine=self.vm,
+            guest_type=GuestTypeChoices.CONTAINER,
+            vmid=101,
+            node=self.node,
+            storage="local-zfs",
+            onboot=True,
         )
         self.assertEqual(str(p), f"{self.vm}: Container (LXC)")
         self.assertIn("/plugins/guests/profiles/", p.get_absolute_url())
@@ -73,51 +78,37 @@ class GuestProfileModelTest(TestCase):
             self.assertTrue(GuestProfile.objects.get(pk=p.pk).protection)
 
     def test_vmid_unique_fleet_wide(self):
-        GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, vmid=101
-        )
+        GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, vmid=101)
         other = make_vm("ct-102")
         with self.assertRaises(IntegrityError), transaction.atomic():
-            GuestProfile.objects.create(
-                virtual_machine=other, guest_type=GuestTypeChoices.CONTAINER, vmid=101
-            )
+            GuestProfile.objects.create(virtual_machine=other, guest_type=GuestTypeChoices.CONTAINER, vmid=101)
 
     def test_null_vmids_do_not_collide(self):
-        GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER
-        )
-        GuestProfile.objects.create(
-            virtual_machine=make_vm("ct-103"), guest_type=GuestTypeChoices.CONTAINER
-        )
+        GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER)
+        GuestProfile.objects.create(virtual_machine=make_vm("ct-103"), guest_type=GuestTypeChoices.CONTAINER)
         self.assertEqual(GuestProfile.objects.filter(vmid__isnull=True).count(), 2)
 
     def test_one_profile_per_guest(self):
-        GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER
-        )
+        GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            GuestProfile.objects.create(
-                virtual_machine=self.vm, guest_type=GuestTypeChoices.VM
-            )
+            GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.VM)
 
     def test_node_is_protected(self):
-        GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, node=self.node
-        )
+        GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, node=self.node)
         with self.assertRaises(ProtectedError), transaction.atomic():
             self.node.delete()
 
     def test_cascade_on_vm_delete(self):
-        GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER
-        )
+        GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER)
         self.vm.delete()
         self.assertEqual(GuestProfile.objects.count(), 0)
 
     def test_container_rejects_kvm_intent(self):
         p = GuestProfile(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER,
-            bios=PveBiosChoices.OVMF, agent=True,
+            virtual_machine=self.vm,
+            guest_type=GuestTypeChoices.CONTAINER,
+            bios=PveBiosChoices.OVMF,
+            agent=True,
         )
         with self.assertRaises(ValidationError) as ctx:
             p.full_clean()
@@ -126,8 +117,11 @@ class GuestProfileModelTest(TestCase):
 
     def test_kvm_rejects_container_intent(self):
         p = GuestProfile(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.VM,
-            swap=512, features=[LxcFeatureChoices.NESTING], unprivileged=False,
+            virtual_machine=self.vm,
+            guest_type=GuestTypeChoices.VM,
+            swap=512,
+            features=[LxcFeatureChoices.NESTING],
+            unprivileged=False,
         )
         with self.assertRaises(ValidationError) as ctx:
             p.full_clean()
@@ -136,12 +130,19 @@ class GuestProfileModelTest(TestCase):
 
     def test_matching_intent_validates(self):
         GuestProfile(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER,
-            swap=512, features=[LxcFeatureChoices.NESTING], ostemplate="local:vztmpl/deb.tar.zst",
+            virtual_machine=self.vm,
+            guest_type=GuestTypeChoices.CONTAINER,
+            swap=512,
+            features=[LxcFeatureChoices.NESTING],
+            ostemplate="local:vztmpl/deb.tar.zst",
         ).full_clean()
         GuestProfile(
-            virtual_machine=make_vm("kvm-1"), guest_type=GuestTypeChoices.VM,
-            bios=PveBiosChoices.OVMF, cpu_type="host", agent=True, unprivileged=False,
+            virtual_machine=make_vm("kvm-1"),
+            guest_type=GuestTypeChoices.VM,
+            bios=PveBiosChoices.OVMF,
+            cpu_type="host",
+            agent=True,
+            unprivileged=False,
         ).full_clean()
 
     def test_priority_fields_round_trip(self):
@@ -149,27 +150,27 @@ class GuestProfileModelTest(TestCase):
         vm.memory = 12288
         vm.save()
         p = GuestProfile.objects.create(
-            virtual_machine=vm, guest_type=GuestTypeChoices.VM,
-            cpu_units=1, balloon=2048, memory_shares=0,
+            virtual_machine=vm,
+            guest_type=GuestTypeChoices.VM,
+            cpu_units=1,
+            balloon=2048,
+            memory_shares=0,
         )
         p.full_clean()
         p.refresh_from_db()
         self.assertEqual((p.cpu_units, p.balloon, p.memory_shares), (1, 2048, 0))
 
     def test_priority_defaults_are_unset(self):
-        p = GuestProfile.objects.create(virtual_machine=make_vm("kvm-def"),
-                                        guest_type=GuestTypeChoices.VM)
+        p = GuestProfile.objects.create(virtual_machine=make_vm("kvm-def"), guest_type=GuestTypeChoices.VM)
         self.assertEqual((p.cpu_units, p.balloon, p.memory_shares), (None, None, None))
 
     def test_cpu_units_applies_to_containers(self):
-        p = GuestProfile(virtual_machine=make_vm("ct-prio"), guest_type=GuestTypeChoices.CONTAINER,
-                         cpu_units=1)
+        p = GuestProfile(virtual_machine=make_vm("ct-prio"), guest_type=GuestTypeChoices.CONTAINER, cpu_units=1)
         p.full_clean()
 
     def test_cpu_units_bounds(self):
         for bad in (0, 262145):
-            p = GuestProfile(virtual_machine=make_vm(f"kvm-cpu-{bad}"),
-                             guest_type=GuestTypeChoices.VM, cpu_units=bad)
+            p = GuestProfile(virtual_machine=make_vm(f"kvm-cpu-{bad}"), guest_type=GuestTypeChoices.VM, cpu_units=bad)
             with self.assertRaises(ValidationError) as cm:
                 p.full_clean()
             self.assertIn("cpu_units", cm.exception.message_dict)
@@ -178,24 +179,28 @@ class GuestProfileModelTest(TestCase):
         vm = make_vm("kvm-shares-hi")
         vm.memory = 4096
         vm.save()
-        p = GuestProfile(virtual_machine=vm, guest_type=GuestTypeChoices.VM,
-                         balloon=1024, memory_shares=50001)
+        p = GuestProfile(virtual_machine=vm, guest_type=GuestTypeChoices.VM, balloon=1024, memory_shares=50001)
         with self.assertRaises(ValidationError) as cm:
             p.full_clean()
         self.assertIn("memory_shares", cm.exception.message_dict)
 
     def test_container_rejects_ballooning(self):
         for field, value in (("balloon", 1024), ("memory_shares", 0)):
-            p = GuestProfile(virtual_machine=make_vm(f"ct-{field}"),
-                             guest_type=GuestTypeChoices.CONTAINER, **{field: value})
+            p = GuestProfile(
+                virtual_machine=make_vm(f"ct-{field}"), guest_type=GuestTypeChoices.CONTAINER, **{field: value}
+            )
             with self.assertRaises(ValidationError) as cm:
                 p.full_clean()
             self.assertIn(field, cm.exception.message_dict)
 
     def test_memory_shares_needs_balloon(self):
         for balloon in (None, 0):
-            p = GuestProfile(virtual_machine=make_vm(f"kvm-nob-{balloon}"),
-                             guest_type=GuestTypeChoices.VM, balloon=balloon, memory_shares=0)
+            p = GuestProfile(
+                virtual_machine=make_vm(f"kvm-nob-{balloon}"),
+                guest_type=GuestTypeChoices.VM,
+                balloon=balloon,
+                memory_shares=0,
+            )
             with self.assertRaises(ValidationError) as cm:
                 p.full_clean()
             self.assertIn("memory_shares", cm.exception.message_dict)
@@ -212,32 +217,25 @@ class GuestProfileModelTest(TestCase):
         p.full_clean()
 
     def test_balloon_zero_disables_without_shares(self):
-        p = GuestProfile(virtual_machine=make_vm("kvm-b0"), guest_type=GuestTypeChoices.VM,
-                         balloon=0)
+        p = GuestProfile(virtual_machine=make_vm("kvm-b0"), guest_type=GuestTypeChoices.VM, balloon=0)
         p.full_clean()
 
     def test_sandbox_of_self_rejected(self):
-        p = GuestProfile(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=self.vm
-        )
+        p = GuestProfile(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=self.vm)
         with self.assertRaises(ValidationError) as ctx:
             p.full_clean()
         self.assertIn("sandbox_of", ctx.exception.message_dict)
 
     def test_sandbox_of_other_ok(self):
         prod = make_vm("prod-thing")
-        p = GuestProfile(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=prod
-        )
+        p = GuestProfile(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=prod)
         p.full_clean()
         p.save()
         self.assertEqual(prod.sandbox_guests.count(), 1)
 
     def test_sandbox_source_delete_nulls_the_link(self):
         prod = make_vm("prod-thing")
-        p = GuestProfile.objects.create(
-            virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=prod
-        )
+        p = GuestProfile.objects.create(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=prod)
         prod.delete()
         p.refresh_from_db()
         self.assertIsNone(p.sandbox_of)
@@ -256,9 +254,7 @@ class GuestInterfaceConfigModelTest(TestCase):
         cls.iface = VMInterface.objects.create(virtual_machine=cls.vm, name="eth0")
 
     def test_create_str_and_url(self):
-        c = GuestInterfaceConfig.objects.create(
-            interface=self.iface, bridge="vmbr0", gateway="192.0.2.1"
-        )
+        c = GuestInterfaceConfig.objects.create(interface=self.iface, bridge="vmbr0", gateway="192.0.2.1")
         self.assertEqual(str(c), f"{self.iface}: vmbr0")
         self.assertIn("/plugins/guests/interface-configs/", c.get_absolute_url())
 

@@ -2,6 +2,7 @@
 """Shared test helpers. ``make_vm`` builds a core virtualization VM (the parent every GuestMount
 needs) via an idempotent ClusterType/Cluster, so each test module gets a guest without repeating
 the cluster boilerplate."""
+
 from virtualization.models import Cluster, ClusterType, VirtualMachine
 
 

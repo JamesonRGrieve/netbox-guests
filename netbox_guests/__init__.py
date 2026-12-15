@@ -18,6 +18,7 @@ This is "native" in the sense of real, typed, queryable NetBox objects -- NOT th
 SECRET POLICY: the guest root credential is referenced by an OpenBao **path** custom field
 (``root_credential_bao_path``); the password value is NEVER stored in NetBox.
 """
+
 from importlib.metadata import version as _dist_version
 
 from netbox.plugins import PluginConfig
@@ -30,7 +31,9 @@ __version__ = _dist_version("netbox-guests")
 class NetBoxGuestsConfig(PluginConfig):
     name = "netbox_guests"
     verbose_name = "NetBox Guests"
-    description = "Native SoT for Proxmox guests (LXC + KVM): native VM + custom fields, consumed by the proxmox Tofu provider"
+    description = (
+        "Native SoT for Proxmox guests (LXC + KVM): native VM + custom fields, consumed by the proxmox Tofu provider"
+    )
     version = __version__
     author = "Jameson"
     base_url = "guests"

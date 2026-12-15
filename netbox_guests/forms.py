@@ -2,17 +2,28 @@
 from django import forms
 from netbox.forms import NetBoxModelFilterSetForm, NetBoxModelForm
 from utilities.forms.fields import (
-    DynamicModelChoiceField, DynamicModelMultipleChoiceField, TagFilterField,
+    DynamicModelChoiceField,
+    DynamicModelMultipleChoiceField,
+    TagFilterField,
 )
 from utilities.forms.rendering import FieldSet
 from dcim.models import Device
 from ipam.models import IPAddress
 from virtualization.models import VMInterface, VirtualMachine
 from .choices import (
-    BackupModeChoices, DeviceKindChoices, GuestTypeChoices, PveBiosChoices, PveStorageTypeChoices,
+    BackupModeChoices,
+    DeviceKindChoices,
+    GuestTypeChoices,
+    PveBiosChoices,
+    PveStorageTypeChoices,
 )
 from .models import (
-    BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage,
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestProfile,
+    PveStorage,
 )
 
 
@@ -20,12 +31,32 @@ class GuestMountForm(NetBoxModelForm):
     virtual_machine = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
 
     fieldsets = (
-        FieldSet("virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path", name="Mount"),
+        FieldSet(
+            "virtual_machine",
+            "mp",
+            "volume",
+            "path",
+            "read_only",
+            "backup",
+            "size_gib",
+            "moved_from_path",
+            name="Mount",
+        ),
     )
 
     class Meta:
         model = GuestMount
-        fields = ["virtual_machine", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path", "tags"]
+        fields = [
+            "virtual_machine",
+            "mp",
+            "volume",
+            "path",
+            "read_only",
+            "backup",
+            "size_gib",
+            "moved_from_path",
+            "tags",
+        ]
 
 
 class GuestMountFilterForm(NetBoxModelFilterSetForm):
@@ -48,8 +79,16 @@ class GuestDeviceForm(NetBoxModelForm):
     class Meta:
         model = GuestDevice
         fields = [
-            "virtual_machine", "kind", "selector", "index", "cgroup_allow", "mount_entry",
-            "mode", "gid", "description", "tags",
+            "virtual_machine",
+            "kind",
+            "selector",
+            "index",
+            "cgroup_allow",
+            "mount_entry",
+            "mode",
+            "gid",
+            "description",
+            "tags",
         ]
 
 
@@ -71,26 +110,83 @@ class GuestProfileForm(NetBoxModelForm):
     )
 
     fieldsets = (
-        FieldSet("virtual_machine", "guest_type", "vmid", "node", "pool", "storage",
-                 "onboot", "start", "protection", "manage_journald", "backup_job", name="Guest"),
+        FieldSet(
+            "virtual_machine",
+            "guest_type",
+            "vmid",
+            "node",
+            "pool",
+            "storage",
+            "onboot",
+            "start",
+            "protection",
+            "manage_journald",
+            "backup_job",
+            name="Guest",
+        ),
         FieldSet("swap", "unprivileged", "features", "ostemplate", name="Container (LXC)"),
-        FieldSet("template", "image", "iso", "bios", "cpu_type", "sockets", "numa", "agent",
-                 "cloud_init", name="Virtual machine (KVM)"),
+        FieldSet(
+            "template",
+            "image",
+            "iso",
+            "bios",
+            "cpu_type",
+            "sockets",
+            "numa",
+            "agent",
+            "cloud_init",
+            name="Virtual machine (KVM)",
+        ),
         FieldSet("cpu_units", "balloon", "memory_shares", name="Scheduling priority"),
-        FieldSet("bao_secret_path", "has_admin_password", "has_admin_token", "has_db_password",
-                 "has_secret_key", name="Credentials (references only)"),
+        FieldSet(
+            "bao_secret_path",
+            "has_admin_password",
+            "has_admin_token",
+            "has_db_password",
+            "has_secret_key",
+            name="Credentials (references only)",
+        ),
         FieldSet("sandbox_of", "description_template", name="Provenance"),
     )
 
     class Meta:
         model = GuestProfile
         fields = [
-            "virtual_machine", "guest_type", "vmid", "node", "pool", "storage", "onboot",
-            "start", "protection", "manage_journald", "backup_job", "swap", "unprivileged", "features", "ostemplate",
-            "template", "image", "iso", "bios", "cpu_type", "sockets", "numa", "agent",
-            "cloud_init", "cpu_units", "balloon", "memory_shares", "bao_secret_path",
-            "has_admin_password", "has_admin_token", "has_db_password",
-            "has_secret_key", "sandbox_of", "description_template", "tags",
+            "virtual_machine",
+            "guest_type",
+            "vmid",
+            "node",
+            "pool",
+            "storage",
+            "onboot",
+            "start",
+            "protection",
+            "manage_journald",
+            "backup_job",
+            "swap",
+            "unprivileged",
+            "features",
+            "ostemplate",
+            "template",
+            "image",
+            "iso",
+            "bios",
+            "cpu_type",
+            "sockets",
+            "numa",
+            "agent",
+            "cloud_init",
+            "cpu_units",
+            "balloon",
+            "memory_shares",
+            "bao_secret_path",
+            "has_admin_password",
+            "has_admin_token",
+            "has_db_password",
+            "has_secret_key",
+            "sandbox_of",
+            "description_template",
+            "tags",
         ]
 
 
@@ -99,9 +195,7 @@ class GuestProfileFilterForm(NetBoxModelFilterSetForm):
     virtual_machine_id = DynamicModelMultipleChoiceField(
         queryset=VirtualMachine.objects.all(), required=False, label="Virtual machine"
     )
-    node_id = DynamicModelMultipleChoiceField(
-        queryset=Device.objects.all(), required=False, label="PVE node"
-    )
+    node_id = DynamicModelMultipleChoiceField(queryset=Device.objects.all(), required=False, label="PVE node")
     backup_job_id = DynamicModelMultipleChoiceField(
         queryset=BackupJob.objects.all(), required=False, label="Backup job"
     )
@@ -118,25 +212,31 @@ class BackupJobForm(NetBoxModelForm):
     node = DynamicModelChoiceField(queryset=Device.objects.all())
 
     fieldsets = (
-        FieldSet("node", "job_id", "storage", "schedule", "mode", "enabled", "description",
-                 name="Backup job"),
-        FieldSet("notes_template", "repeat_missed", "notification_mode", "pbs_change_detection_mode",
-                 name="Options"),
+        FieldSet("node", "job_id", "storage", "schedule", "mode", "enabled", "description", name="Backup job"),
+        FieldSet("notes_template", "repeat_missed", "notification_mode", "pbs_change_detection_mode", name="Options"),
     )
 
     class Meta:
         model = BackupJob
         fields = (
-            "node", "job_id", "storage", "schedule", "mode", "enabled", "notes_template",
-            "repeat_missed", "notification_mode", "pbs_change_detection_mode", "description", "tags",
+            "node",
+            "job_id",
+            "storage",
+            "schedule",
+            "mode",
+            "enabled",
+            "notes_template",
+            "repeat_missed",
+            "notification_mode",
+            "pbs_change_detection_mode",
+            "description",
+            "tags",
         )
 
 
 class BackupJobFilterForm(NetBoxModelFilterSetForm):
     model = BackupJob
-    node_id = DynamicModelMultipleChoiceField(
-        queryset=Device.objects.all(), required=False, label="PVE node"
-    )
+    node_id = DynamicModelMultipleChoiceField(queryset=Device.objects.all(), required=False, label="PVE node")
     mode = forms.MultipleChoiceField(choices=BackupModeChoices, required=False)
     enabled = forms.NullBooleanField(required=False)
     tag = TagFilterField(BackupJob)
@@ -148,23 +248,31 @@ class PveStorageForm(NetBoxModelForm):
 
     fieldsets = (
         FieldSet("node", "storage_id", "type", "content", "enabled", "description", name="Storage"),
-        FieldSet("server", "port", "datastore", "username", "bao_secret_path", "fingerprint",
-                 name="Server"),
+        FieldSet("server", "port", "datastore", "username", "bao_secret_path", "fingerprint", name="Server"),
     )
 
     class Meta:
         model = PveStorage
         fields = (
-            "node", "storage_id", "type", "server", "port", "datastore", "username",
-            "bao_secret_path", "fingerprint", "content", "enabled", "description", "tags",
+            "node",
+            "storage_id",
+            "type",
+            "server",
+            "port",
+            "datastore",
+            "username",
+            "bao_secret_path",
+            "fingerprint",
+            "content",
+            "enabled",
+            "description",
+            "tags",
         )
 
 
 class PveStorageFilterForm(NetBoxModelFilterSetForm):
     model = PveStorage
-    node_id = DynamicModelMultipleChoiceField(
-        queryset=Device.objects.all(), required=False, label="PVE node"
-    )
+    node_id = DynamicModelMultipleChoiceField(queryset=Device.objects.all(), required=False, label="PVE node")
     type = forms.MultipleChoiceField(choices=PveStorageTypeChoices, required=False)
     enabled = forms.NullBooleanField(required=False)
     tag = TagFilterField(PveStorage)

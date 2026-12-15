@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The plugin reports the version of the distribution that is installed (what /api/status/ shows)."""
+
 from importlib.metadata import version
 
 from django.test import SimpleTestCase
