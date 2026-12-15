@@ -2,11 +2,20 @@
 from netbox.api.viewsets import NetBoxModelViewSet
 from .. import filtersets
 from ..models import (
-    BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage,
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestProfile,
+    PveStorage,
 )
 from .serializers import (
-    BackupJobSerializer, GuestDeviceSerializer, GuestInterfaceConfigSerializer,
-    GuestMountSerializer, GuestProfileSerializer, PveStorageSerializer,
+    BackupJobSerializer,
+    GuestDeviceSerializer,
+    GuestInterfaceConfigSerializer,
+    GuestMountSerializer,
+    GuestProfileSerializer,
+    PveStorageSerializer,
 )
 
 
@@ -23,9 +32,7 @@ class GuestDeviceViewSet(NetBoxModelViewSet):
 
 
 class GuestProfileViewSet(NetBoxModelViewSet):
-    queryset = GuestProfile.objects.prefetch_related(
-        "virtual_machine", "node", "sandbox_of", "backup_job", "tags"
-    )
+    queryset = GuestProfile.objects.prefetch_related("virtual_machine", "node", "sandbox_of", "backup_job", "tags")
     serializer_class = GuestProfileSerializer
     filterset_class = filtersets.GuestProfileFilterSet
 

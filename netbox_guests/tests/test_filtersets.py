@@ -1,14 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """GuestMount filterset tests against a real DB: FK-by-id, FK-by-name, boolean, exact, search."""
+
 from django.test import TestCase
 from ipam.models import IPAddress
 from virtualization.models import VMInterface
 from netbox_guests.filtersets import (
-    BackupJobFilterSet, GuestDeviceFilterSet, GuestInterfaceConfigFilterSet,
-    GuestMountFilterSet, GuestProfileFilterSet, PveStorageFilterSet,
+    BackupJobFilterSet,
+    GuestDeviceFilterSet,
+    GuestInterfaceConfigFilterSet,
+    GuestMountFilterSet,
+    GuestProfileFilterSet,
+    PveStorageFilterSet,
 )
 from netbox_guests.models import (
-    BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage,
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestProfile,
+    PveStorage,
 )
 from .utils import make_vm
 
@@ -21,9 +31,7 @@ class GuestMountFilterSetTest(TestCase):
         cls.vm1 = make_vm("fvm1")
         cls.vm2 = make_vm("fvm2", cluster_name="backup")
         GuestMount.objects.create(virtual_machine=cls.vm1, mp=0, volume="local:0", path="/data")
-        GuestMount.objects.create(
-            virtual_machine=cls.vm1, mp=1, volume="nfs:share", path="/srv", read_only=True
-        )
+        GuestMount.objects.create(virtual_machine=cls.vm1, mp=1, volume="nfs:share", path="/srv", read_only=True)
         GuestMount.objects.create(virtual_machine=cls.vm2, mp=0, volume="local:0", path="/var")
 
     def _f(self, params):
@@ -54,16 +62,20 @@ class GuestDeviceFilterSetTest(TestCase):
         cls.vm1 = make_vm("dfvm1")
         cls.vm2 = make_vm("dfvm2", cluster_name="backup")
         GuestDevice.objects.create(
-            virtual_machine=cls.vm1, kind="gpu", selector="/dev/nvidia0", index=0,
+            virtual_machine=cls.vm1,
+            kind="gpu",
+            selector="/dev/nvidia0",
+            index=0,
             cgroup_allow="c 195:* rwm",
         )
         GuestDevice.objects.create(
-            virtual_machine=cls.vm1, kind="gpu", selector="/dev/nvidia1", index=1,
+            virtual_machine=cls.vm1,
+            kind="gpu",
+            selector="/dev/nvidia1",
+            index=1,
             description="second gpu",
         )
-        GuestDevice.objects.create(
-            virtual_machine=cls.vm2, kind="usb", selector="2341:0043", index=0
-        )
+        GuestDevice.objects.create(virtual_machine=cls.vm2, kind="usb", selector="2341:0043", index=0)
 
     def _f(self, params):
         return GuestDeviceFilterSet(params, self.queryset).qs
@@ -93,17 +105,33 @@ class GuestProfileFilterSetTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         from .test_profile import make_device
+
         cls.node = make_device("filter-node")
         cls.job = BackupJob.objects.create(
-            node=cls.node, job_id="backup-f", storage="pbs", schedule="21:00",
+            node=cls.node,
+            job_id="backup-f",
+            storage="pbs",
+            schedule="21:00",
         )
         cls.ct = GuestProfile.objects.create(
-            virtual_machine=make_vm("f-ct"), guest_type="container", vmid=7001,
-            node=cls.node, storage="local-zfs", onboot=True, protection=True, backup_job=cls.job,
+            virtual_machine=make_vm("f-ct"),
+            guest_type="container",
+            vmid=7001,
+            node=cls.node,
+            storage="local-zfs",
+            onboot=True,
+            protection=True,
+            backup_job=cls.job,
         )
         cls.kvm = GuestProfile.objects.create(
-            virtual_machine=make_vm("f-kvm"), guest_type="vm", vmid=7002,
-            cpu_type="host", unprivileged=False, cpu_units=1, balloon=2048, memory_shares=0,
+            virtual_machine=make_vm("f-kvm"),
+            guest_type="vm",
+            vmid=7002,
+            cpu_type="host",
+            unprivileged=False,
+            cpu_units=1,
+            balloon=2048,
+            memory_shares=0,
         )
 
     def _f(self, params):
@@ -156,14 +184,23 @@ class BackupJobFilterSetTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         from .test_profile import make_device
+
         cls.core = make_device("bj-core")
         cls.backup = make_device("bj-backup")
         cls.a = BackupJob.objects.create(
-            node=cls.core, job_id="backup-aaa", storage="pbs", schedule="21:00", mode="suspend",
+            node=cls.core,
+            job_id="backup-aaa",
+            storage="pbs",
+            schedule="21:00",
+            mode="suspend",
         )
         cls.b = BackupJob.objects.create(
-            node=cls.backup, job_id="backup-bbb", storage="local", schedule="21:15",
-            enabled=False, description="weekly",
+            node=cls.backup,
+            job_id="backup-bbb",
+            storage="local",
+            schedule="21:15",
+            enabled=False,
+            description="weekly",
         )
 
     def _f(self, params):
@@ -193,17 +230,28 @@ class PveStorageFilterSetTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         from .test_profile import make_device
+
         cls.sandbox = make_device("st-sandbox")
         cls.core = make_device("st-core")
         cls.ip1 = IPAddress.objects.create(address="172.23.0.250/24")
         cls.ip2 = IPAddress.objects.create(address="192.0.2.2/24")
         cls.a = PveStorage.objects.create(
-            node=cls.sandbox, storage_id="pbs", server=cls.ip1, datastore="pbs",
-            username="pve@pbs", bao_secret_path="p",
+            node=cls.sandbox,
+            storage_id="pbs",
+            server=cls.ip1,
+            datastore="pbs",
+            username="pve@pbs",
+            bao_secret_path="p",
         )
         cls.b = PveStorage.objects.create(
-            node=cls.core, storage_id="pbs-core", server=cls.ip2, datastore="tank",
-            username="pve@pbs", bao_secret_path="p", enabled=False, description="offsite",
+            node=cls.core,
+            storage_id="pbs-core",
+            server=cls.ip2,
+            datastore="tank",
+            username="pve@pbs",
+            bao_secret_path="p",
+            enabled=False,
+            description="offsite",
         )
 
     def _f(self, params):
@@ -231,15 +279,11 @@ class GuestInterfaceConfigFilterSetTest(TestCase):
         cls.vm = make_vm("f-iface-vm")
         cls.if0 = VMInterface.objects.create(virtual_machine=cls.vm, name="eth0")
         cls.if1 = VMInterface.objects.create(virtual_machine=make_vm("f-iface-vm2"), name="eth0")
-        cls.c0 = GuestInterfaceConfig.objects.create(
-            interface=cls.if0, bridge="vmbr0", gateway="192.0.2.1"
-        )
+        cls.c0 = GuestInterfaceConfig.objects.create(interface=cls.if0, bridge="vmbr0", gateway="192.0.2.1")
         cls.c1 = GuestInterfaceConfig.objects.create(interface=cls.if1, bridge="vmbr77")
 
     def _f(self, params):
-        return GuestInterfaceConfigFilterSet(
-            params, queryset=GuestInterfaceConfig.objects.all()
-        ).qs
+        return GuestInterfaceConfigFilterSet(params, queryset=GuestInterfaceConfig.objects.all()).qs
 
     def test_by_interface_id(self):
         self.assertEqual(list(self._f({"interface_id": [self.if1.pk]})), [self.c1])

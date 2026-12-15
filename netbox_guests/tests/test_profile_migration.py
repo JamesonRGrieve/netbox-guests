@@ -9,6 +9,7 @@ What is asserted is what makes the migration safe to run on prod: values carried
 guest with nothing recorded getting no row at all, idempotency on re-run, a dangling object
 reference dropped rather than guessed, and a faithful round trip back into ``custom_field_data``.
 """
+
 from importlib import import_module
 
 from django.apps import apps as global_apps
@@ -30,10 +31,17 @@ class ProfileMigrationTest(TestCase):
     def test_scalars_and_booleans_carried_across(self):
         vm = make_vm("ct-301")
         vm.custom_field_data = {
-            "guest_type": "container", "vmid": 301, "storage": "local-zfs", "pool": "prod",
-            "onboot": True, "swap": 512, "unprivileged": True,
-            "features": ["nesting", "keyctl"], "ostemplate": "local:vztmpl/deb.tar.zst",
-            "bao_secret_path": "prod/zephyrex/ct/ct-301", "has_db_password": True,
+            "guest_type": "container",
+            "vmid": 301,
+            "storage": "local-zfs",
+            "pool": "prod",
+            "onboot": True,
+            "swap": 512,
+            "unprivileged": True,
+            "features": ["nesting", "keyctl"],
+            "ostemplate": "local:vztmpl/deb.tar.zst",
+            "bao_secret_path": "prod/zephyrex/ct/ct-301",
+            "has_db_password": True,
         }
         vm.save()
         self._run_forward()
@@ -143,8 +151,11 @@ class ProfileMigrationTest(TestCase):
         node = make_device("core")
         vm = make_vm("ct-313")
         original = {
-            "guest_type": "container", "vmid": 313, "storage": "local-zfs",
-            "onboot": True, "node": node.pk,
+            "guest_type": "container",
+            "vmid": 313,
+            "storage": "local-zfs",
+            "onboot": True,
+            "node": node.pk,
         }
         vm.custom_field_data = dict(original)
         vm.save()

@@ -6,11 +6,20 @@ from dcim.models import Device
 from ipam.models import IPAddress
 from virtualization.models import VMInterface, VirtualMachine
 from .choices import (
-    BackupChangeDetectionModeChoices, BackupModeChoices, DeviceKindChoices, GuestTypeChoices, PveBiosChoices,
+    BackupChangeDetectionModeChoices,
+    BackupModeChoices,
+    DeviceKindChoices,
+    GuestTypeChoices,
+    PveBiosChoices,
     PveStorageTypeChoices,
 )
 from .models import (
-    BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage,
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestProfile,
+    PveStorage,
 )
 
 # Explicit FK filters: django-filter does NOT derive `<fk>_id` from a bare FK in Meta.fields.
@@ -19,12 +28,15 @@ from .models import (
 
 class GuestMountFilterSet(NetBoxModelFilterSet):
     virtual_machine_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="virtual_machine", queryset=VirtualMachine.objects.all(),
+        field_name="virtual_machine",
+        queryset=VirtualMachine.objects.all(),
         label="Virtual machine (ID)",
     )
     virtual_machine = django_filters.ModelMultipleChoiceFilter(
-        field_name="virtual_machine__name", to_field_name="name",
-        queryset=VirtualMachine.objects.all(), label="Virtual machine (name)",
+        field_name="virtual_machine__name",
+        to_field_name="name",
+        queryset=VirtualMachine.objects.all(),
+        label="Virtual machine (name)",
     )
 
     class Meta:
@@ -37,12 +49,15 @@ class GuestMountFilterSet(NetBoxModelFilterSet):
 
 class GuestDeviceFilterSet(NetBoxModelFilterSet):
     virtual_machine_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="virtual_machine", queryset=VirtualMachine.objects.all(),
+        field_name="virtual_machine",
+        queryset=VirtualMachine.objects.all(),
         label="Virtual machine (ID)",
     )
     virtual_machine = django_filters.ModelMultipleChoiceFilter(
-        field_name="virtual_machine__name", to_field_name="name",
-        queryset=VirtualMachine.objects.all(), label="Virtual machine (name)",
+        field_name="virtual_machine__name",
+        to_field_name="name",
+        queryset=VirtualMachine.objects.all(),
+        label="Virtual machine (name)",
     )
     kind = django_filters.MultipleChoiceFilter(choices=DeviceKindChoices)
 
@@ -56,26 +71,36 @@ class GuestDeviceFilterSet(NetBoxModelFilterSet):
 
 class GuestProfileFilterSet(NetBoxModelFilterSet):
     virtual_machine_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="virtual_machine", queryset=VirtualMachine.objects.all(),
+        field_name="virtual_machine",
+        queryset=VirtualMachine.objects.all(),
         label="Virtual machine (ID)",
     )
     virtual_machine = django_filters.ModelMultipleChoiceFilter(
-        field_name="virtual_machine__name", to_field_name="name",
-        queryset=VirtualMachine.objects.all(), label="Virtual machine (name)",
+        field_name="virtual_machine__name",
+        to_field_name="name",
+        queryset=VirtualMachine.objects.all(),
+        label="Virtual machine (name)",
     )
     node_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="node", queryset=Device.objects.all(), label="PVE node (ID)",
+        field_name="node",
+        queryset=Device.objects.all(),
+        label="PVE node (ID)",
     )
     node = django_filters.ModelMultipleChoiceFilter(
-        field_name="node__name", to_field_name="name",
-        queryset=Device.objects.all(), label="PVE node (name)",
+        field_name="node__name",
+        to_field_name="name",
+        queryset=Device.objects.all(),
+        label="PVE node (name)",
     )
     sandbox_of_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="sandbox_of", queryset=VirtualMachine.objects.all(),
+        field_name="sandbox_of",
+        queryset=VirtualMachine.objects.all(),
         label="Sandbox of (ID)",
     )
     backup_job_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="backup_job", queryset=BackupJob.objects.all(), label="Backup job (ID)",
+        field_name="backup_job",
+        queryset=BackupJob.objects.all(),
+        label="Backup job (ID)",
     )
     guest_type = django_filters.MultipleChoiceFilter(choices=GuestTypeChoices)
     bios = django_filters.MultipleChoiceFilter(choices=PveBiosChoices)
@@ -83,27 +108,55 @@ class GuestProfileFilterSet(NetBoxModelFilterSet):
     class Meta:
         model = GuestProfile
         fields = [
-            "id", "vmid", "pool", "storage", "onboot", "start", "protection", "manage_journald",
+            "id",
+            "vmid",
+            "pool",
+            "storage",
+            "onboot",
+            "start",
+            "protection",
+            "manage_journald",
             "bao_secret_path",
-            "has_admin_password", "has_admin_token", "has_db_password", "has_secret_key",
-            "swap", "unprivileged", "ostemplate", "template", "image", "iso", "cpu_type",
-            "sockets", "numa", "agent", "cloud_init", "cpu_units", "balloon", "memory_shares",
+            "has_admin_password",
+            "has_admin_token",
+            "has_db_password",
+            "has_secret_key",
+            "swap",
+            "unprivileged",
+            "ostemplate",
+            "template",
+            "image",
+            "iso",
+            "cpu_type",
+            "sockets",
+            "numa",
+            "agent",
+            "cloud_init",
+            "cpu_units",
+            "balloon",
+            "memory_shares",
         ]
 
     def search(self, queryset, name, value):
         return queryset.filter(
-            Q(virtual_machine__name__icontains=value) | Q(storage__icontains=value)
-            | Q(ostemplate__icontains=value) | Q(template__icontains=value)
+            Q(virtual_machine__name__icontains=value)
+            | Q(storage__icontains=value)
+            | Q(ostemplate__icontains=value)
+            | Q(template__icontains=value)
         )
 
 
 class BackupJobFilterSet(NetBoxModelFilterSet):
     node_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="node", queryset=Device.objects.all(), label="PVE node (ID)",
+        field_name="node",
+        queryset=Device.objects.all(),
+        label="PVE node (ID)",
     )
     node = django_filters.ModelMultipleChoiceFilter(
-        field_name="node__name", to_field_name="name",
-        queryset=Device.objects.all(), label="PVE node (name)",
+        field_name="node__name",
+        to_field_name="name",
+        queryset=Device.objects.all(),
+        label="PVE node (name)",
     )
     mode = django_filters.MultipleChoiceFilter(choices=BackupModeChoices)
     pbs_change_detection_mode = django_filters.MultipleChoiceFilter(choices=BackupChangeDetectionModeChoices)
@@ -114,21 +167,26 @@ class BackupJobFilterSet(NetBoxModelFilterSet):
 
     def search(self, queryset, name, value):
         return queryset.filter(
-            Q(job_id__icontains=value) | Q(storage__icontains=value)
-            | Q(description__icontains=value)
+            Q(job_id__icontains=value) | Q(storage__icontains=value) | Q(description__icontains=value)
         )
 
 
 class PveStorageFilterSet(NetBoxModelFilterSet):
     node_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="node", queryset=Device.objects.all(), label="PVE node (ID)",
+        field_name="node",
+        queryset=Device.objects.all(),
+        label="PVE node (ID)",
     )
     node = django_filters.ModelMultipleChoiceFilter(
-        field_name="node__name", to_field_name="name",
-        queryset=Device.objects.all(), label="PVE node (name)",
+        field_name="node__name",
+        to_field_name="name",
+        queryset=Device.objects.all(),
+        label="PVE node (name)",
     )
     server_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="server", queryset=IPAddress.objects.all(), label="Server (ID)",
+        field_name="server",
+        queryset=IPAddress.objects.all(),
+        label="Server (ID)",
     )
     type = django_filters.MultipleChoiceFilter(choices=PveStorageTypeChoices)
 
@@ -138,17 +196,19 @@ class PveStorageFilterSet(NetBoxModelFilterSet):
 
     def search(self, queryset, name, value):
         return queryset.filter(
-            Q(storage_id__icontains=value) | Q(datastore__icontains=value)
-            | Q(description__icontains=value)
+            Q(storage_id__icontains=value) | Q(datastore__icontains=value) | Q(description__icontains=value)
         )
 
 
 class GuestInterfaceConfigFilterSet(NetBoxModelFilterSet):
     interface_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="interface", queryset=VMInterface.objects.all(), label="Interface (ID)",
+        field_name="interface",
+        queryset=VMInterface.objects.all(),
+        label="Interface (ID)",
     )
     virtual_machine_id = django_filters.ModelMultipleChoiceFilter(
-        field_name="interface__virtual_machine", queryset=VirtualMachine.objects.all(),
+        field_name="interface__virtual_machine",
+        queryset=VirtualMachine.objects.all(),
         label="Virtual machine (ID)",
     )
 
@@ -157,6 +217,4 @@ class GuestInterfaceConfigFilterSet(NetBoxModelFilterSet):
         fields = ["id", "bridge", "gateway"]
 
     def search(self, queryset, name, value):
-        return queryset.filter(
-            Q(bridge__icontains=value) | Q(interface__virtual_machine__name__icontains=value)
-        )
+        return queryset.filter(Q(bridge__icontains=value) | Q(interface__virtual_machine__name__icontains=value))

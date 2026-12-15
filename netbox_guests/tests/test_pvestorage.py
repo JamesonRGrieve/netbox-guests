@@ -5,6 +5,7 @@ Covers the model's contract: a storage id is unique per node (not fleet-wide), t
 server address cannot be deleted out from under a storage, the PBS fingerprint is format-checked,
 and the type is a real choice.
 """
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
@@ -22,8 +23,13 @@ FP = ":".join(["ab"] * 32)
 
 def make_storage(node, server, storage_id="pbs", **kwargs):
     return PveStorage.objects.create(
-        node=node, storage_id=storage_id, server=server, datastore="pbs", username="pve@pbs",
-        bao_secret_path="prod/boden/infra/hq/pbs/pve", **kwargs,
+        node=node,
+        storage_id=storage_id,
+        server=server,
+        datastore="pbs",
+        username="pve@pbs",
+        bao_secret_path="prod/boden/infra/hq/pbs/pve",
+        **kwargs,
     )
 
 
@@ -64,19 +70,41 @@ class PveStorageModelTest(TestCase):
 
     def test_fingerprint_must_be_32_hex_octets(self):
         for bad in ("ab:cd", FP + ":ef", FP.replace("ab", "zz", 1), FP.replace(":", "-")):
-            s = PveStorage(node=self.sandbox, storage_id="x", server=self.ip, datastore="pbs",
-                           username="pve@pbs", bao_secret_path="p", fingerprint=bad)
+            s = PveStorage(
+                node=self.sandbox,
+                storage_id="x",
+                server=self.ip,
+                datastore="pbs",
+                username="pve@pbs",
+                bao_secret_path="p",
+                fingerprint=bad,
+            )
             with self.assertRaises(ValidationError, msg=bad):
                 s.full_clean()
-        PveStorage(node=self.sandbox, storage_id="x", server=self.ip, datastore="pbs",
-                   username="pve@pbs", bao_secret_path="p", fingerprint=FP.upper()).full_clean()
+        PveStorage(
+            node=self.sandbox,
+            storage_id="x",
+            server=self.ip,
+            datastore="pbs",
+            username="pve@pbs",
+            bao_secret_path="p",
+            fingerprint=FP.upper(),
+        ).full_clean()
 
     def test_blank_fingerprint_is_valid_until_the_server_exists(self):
-        PveStorage(node=self.sandbox, storage_id="x", server=self.ip, datastore="pbs",
-                   username="pve@pbs", bao_secret_path="p").full_clean()
+        PveStorage(
+            node=self.sandbox, storage_id="x", server=self.ip, datastore="pbs", username="pve@pbs", bao_secret_path="p"
+        ).full_clean()
 
     def test_type_choice_is_validated(self):
-        s = PveStorage(node=self.sandbox, storage_id="x", server=self.ip, datastore="pbs",
-                       username="pve@pbs", bao_secret_path="p", type="nfs")
+        s = PveStorage(
+            node=self.sandbox,
+            storage_id="x",
+            server=self.ip,
+            datastore="pbs",
+            username="pve@pbs",
+            bao_secret_path="p",
+            type="nfs",
+        )
         with self.assertRaises(ValidationError):
             s.full_clean()

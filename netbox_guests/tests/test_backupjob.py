@@ -5,6 +5,7 @@ Covers what makes the model worth having: the guest list is DERIVED from the pro
 the job (never typed), a job id is unique per node, a job cannot be deleted while a guest relies on
 it, and a profile cannot join a job on another node or without a VMID.
 """
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
@@ -12,7 +13,10 @@ from django.db.utils import IntegrityError
 from django.test import TestCase
 
 from netbox_guests.choices import (
-    BackupChangeDetectionModeChoices, BackupModeChoices, BackupNotificationModeChoices, GuestTypeChoices,
+    BackupChangeDetectionModeChoices,
+    BackupModeChoices,
+    BackupNotificationModeChoices,
+    GuestTypeChoices,
 )
 from netbox_guests.models import BackupJob, GuestProfile
 
@@ -21,15 +25,16 @@ from .utils import make_vm
 
 
 def make_job(node, job_id="backup-test", **kwargs):
-    return BackupJob.objects.create(
-        node=node, job_id=job_id, storage="pbs", schedule="21:00", **kwargs
-    )
+    return BackupJob.objects.create(node=node, job_id=job_id, storage="pbs", schedule="21:00", **kwargs)
 
 
 def make_profile(name, node, vmid, job=None):
     return GuestProfile.objects.create(
-        virtual_machine=make_vm(name), guest_type=GuestTypeChoices.CONTAINER, vmid=vmid,
-        node=node, backup_job=job,
+        virtual_machine=make_vm(name),
+        guest_type=GuestTypeChoices.CONTAINER,
+        vmid=vmid,
+        node=node,
+        backup_job=job,
     )
 
 
@@ -83,7 +88,10 @@ class BackupJobModelTest(TestCase):
         with self.assertRaises(ValidationError):
             job.full_clean()
         job = BackupJob(
-            node=self.core, job_id="b", storage="pbs", schedule="21:00",
+            node=self.core,
+            job_id="b",
+            storage="pbs",
+            schedule="21:00",
             mode=BackupModeChoices.SUSPEND,
             notification_mode=BackupNotificationModeChoices.NOTIFICATION_SYSTEM,
         )
@@ -91,10 +99,10 @@ class BackupJobModelTest(TestCase):
 
     def test_pbs_change_detection_mode_is_optional_and_validated(self):
         for value in ("", *BackupChangeDetectionModeChoices.values()):
-            BackupJob(node=self.core, job_id="c", storage="pbs", schedule="21:00",
-                      pbs_change_detection_mode=value).full_clean()
-        job = BackupJob(node=self.core, job_id="c", storage="pbs", schedule="21:00",
-                        pbs_change_detection_mode="bogus")
+            BackupJob(
+                node=self.core, job_id="c", storage="pbs", schedule="21:00", pbs_change_detection_mode=value
+            ).full_clean()
+        job = BackupJob(node=self.core, job_id="c", storage="pbs", schedule="21:00", pbs_change_detection_mode="bogus")
         with self.assertRaises(ValidationError):
             job.full_clean()
         saved = make_job(self.backup, job_id="c", pbs_change_detection_mode=BackupChangeDetectionModeChoices.METADATA)
@@ -112,7 +120,8 @@ class GuestProfileBackupJobTest(TestCase):
     def _profile(self, **kwargs):
         return GuestProfile(
             virtual_machine=make_vm(kwargs.pop("name", "ct-x")),
-            guest_type=GuestTypeChoices.CONTAINER, **kwargs,
+            guest_type=GuestTypeChoices.CONTAINER,
+            **kwargs,
         )
 
     def test_profile_on_the_jobs_node_with_a_vmid_is_valid(self):

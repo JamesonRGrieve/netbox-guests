@@ -6,6 +6,7 @@ flags. The guest kind, firmware and feature sets replace the ``guest-type`` / ``
 ``lxc-features`` CustomFieldChoiceSets that :class:`netbox_guests.models.GuestProfile`
 supersedes -- as real enumerations on real model fields, so an invalid value is a validation
 error rather than a string that only fails at converge time."""
+
 from utilities.choices import ChoiceSet
 
 
@@ -14,6 +15,7 @@ class DeviceKindChoices(ChoiceSet):
     ``usb`` (a USB bus path or vendor:product device — e.g. an OctoPrint printer bridge), ``tty``
     (a serial/character device such as ``/dev/ttyUSB0``), ``pci`` (a raw PCI function), or
     ``other`` (anything else expressed purely via cgroup_allow + mount_entry)."""
+
     GPU = "gpu"
     USB = "usb"
     TTY = "tty"
@@ -32,6 +34,7 @@ class GuestTypeChoices(ChoiceSet):
     """Whether the guest is an LXC container or a KVM virtual machine. Both are modeled on core
     ``virtualization.VirtualMachine``; this is what distinguishes them, and it decides which half
     of :class:`netbox_guests.models.GuestProfile` applies."""
+
     CONTAINER = "container"
     VM = "vm"
     CHOICES = [
@@ -43,6 +46,7 @@ class GuestTypeChoices(ChoiceSet):
 class PveBiosChoices(ChoiceSet):
     """KVM firmware. ``ovmf`` (UEFI) requires an EFI disk on the guest; ``seabios`` is the
     PVE default."""
+
     SEABIOS = "seabios"
     OVMF = "ovmf"
     CHOICES = [
@@ -54,6 +58,7 @@ class PveBiosChoices(ChoiceSet):
 class BackupModeChoices(ChoiceSet):
     """vzdump backup mode (PVE ``mode=``): ``snapshot`` keeps the guest running, ``suspend``
     freezes it for the copy, ``stop`` shuts it down for a fully consistent image."""
+
     SNAPSHOT = "snapshot"
     SUSPEND = "suspend"
     STOP = "stop"
@@ -69,6 +74,7 @@ class BackupChangeDetectionModeChoices(ChoiceSet):
     ``legacy`` re-reads every file into one archive, ``data`` re-reads every file into split
     metadata/payload archives, ``metadata`` reuses unchanged files by their metadata from the previous
     snapshot. Blank leaves PVE's default (legacy)."""
+
     LEGACY = "legacy"
     DATA = "data"
     METADATA = "metadata"
@@ -81,6 +87,7 @@ class BackupChangeDetectionModeChoices(ChoiceSet):
 
 class BackupNotificationModeChoices(ChoiceSet):
     """How PVE reports a backup job's outcome (``notification-mode=``)."""
+
     AUTO = "auto"
     LEGACY_SENDMAIL = "legacy-sendmail"
     NOTIFICATION_SYSTEM = "notification-system"
@@ -94,16 +101,16 @@ class BackupNotificationModeChoices(ChoiceSet):
 class PveStorageTypeChoices(ChoiceSet):
     """PVE storage backends a :class:`netbox_guests.models.PveStorage` row can declare (the
     ``type`` of ``/storage``). Only what the pipeline realizes is listed."""
+
     PBS = "pbs"
-    CHOICES = (
-        (PBS, "Proxmox Backup Server", "blue"),
-    )
+    CHOICES = ((PBS, "Proxmox Backup Server", "blue"),)
 
 
 class LxcFeatureChoices(ChoiceSet):
     """LXC feature flags (the PVE ``features=`` key). ``nesting`` is what lets a container run
     containers (podman/docker) and is the one most guests need; the rest widen the container's
     access to host facilities and are granted per guest, never fleet-wide."""
+
     NESTING = "nesting"
     KEYCTL = "keyctl"
     FUSE = "fuse"

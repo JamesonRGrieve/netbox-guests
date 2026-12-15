@@ -1,13 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """REST API CRUD tests (real DB + real API client, no mocks). Composes the explicit CRUD mixins
 (no GraphQL type shipped). The (vm, mp) unique constraint means each row needs a distinct mp."""
+
 from typing import ClassVar
 
 from ipam.models import IPAddress
 from utilities.testing import APIViewTestCases
 from virtualization.models import VMInterface
 from netbox_guests.models import (
-    BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage,
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestProfile,
+    PveStorage,
 )
 from .test_profile import make_device
 from .utils import make_vm
@@ -38,21 +44,31 @@ class GuestMountAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-vm")
-        GuestMount.objects.bulk_create([
-            GuestMount(virtual_machine=vm, mp=0, volume="local:0", path="/a"),
-            GuestMount(virtual_machine=vm, mp=1, volume="local:1", path="/b"),
-            GuestMount(virtual_machine=vm, mp=2, volume="local:2", path="/c"),
-        ])
+        GuestMount.objects.bulk_create(
+            [
+                GuestMount(virtual_machine=vm, mp=0, volume="local:0", path="/a"),
+                GuestMount(virtual_machine=vm, mp=1, volume="local:1", path="/b"),
+                GuestMount(virtual_machine=vm, mp=2, volume="local:2", path="/c"),
+            ]
+        )
         cls.create_data = [
             {"virtual_machine": vm.pk, "mp": 10, "volume": "local:10", "path": "/x"},
             {
-                "virtual_machine": vm.pk, "mp": 11, "volume": "local:11", "path": "/y",
+                "virtual_machine": vm.pk,
+                "mp": 11,
+                "volume": "local:11",
+                "path": "/y",
                 "read_only": True,
             },
             {"virtual_machine": vm.pk, "mp": 12, "volume": "local:12", "path": "/z"},
             {
-                "virtual_machine": vm.pk, "mp": 13, "volume": "db-mariadb:subvol-122-disk-1",
-                "path": "/var/lib/mysql", "backup": True, "size_gib": 16, "moved_from_path": "/var/lib/mysql-front",
+                "virtual_machine": vm.pk,
+                "mp": 13,
+                "volume": "db-mariadb:subvol-122-disk-1",
+                "path": "/var/lib/mysql",
+                "backup": True,
+                "size_gib": 16,
+                "moved_from_path": "/var/lib/mysql-front",
             },
         ]
 
@@ -65,22 +81,33 @@ class GuestDeviceAPITest(*_CRUD):
     @classmethod
     def setUpTestData(cls):
         vm = make_vm("api-dev-vm")
-        GuestDevice.objects.bulk_create([
-            GuestDevice(
-                virtual_machine=vm, kind="gpu", selector="/dev/nvidia0", index=0,
-                cgroup_allow="c 195:* rwm",
-            ),
-            GuestDevice(
-                virtual_machine=vm, kind="gpu", selector="/dev/nvidia1", index=1,
-                cgroup_allow="c 195:* rwm",
-            ),
-            GuestDevice(virtual_machine=vm, kind="usb", selector="2341:0043", index=0),
-        ])
+        GuestDevice.objects.bulk_create(
+            [
+                GuestDevice(
+                    virtual_machine=vm,
+                    kind="gpu",
+                    selector="/dev/nvidia0",
+                    index=0,
+                    cgroup_allow="c 195:* rwm",
+                ),
+                GuestDevice(
+                    virtual_machine=vm,
+                    kind="gpu",
+                    selector="/dev/nvidia1",
+                    index=1,
+                    cgroup_allow="c 195:* rwm",
+                ),
+                GuestDevice(virtual_machine=vm, kind="usb", selector="2341:0043", index=0),
+            ]
+        )
         cls.create_data = [
             {"virtual_machine": vm.pk, "kind": "gpu", "selector": "/dev/nvidiactl", "index": 0},
             {"virtual_machine": vm.pk, "kind": "pci", "selector": "0000:07:00.0", "index": 0},
             {
-                "virtual_machine": vm.pk, "kind": "tty", "selector": "/dev/ttyUSB0", "index": 0,
+                "virtual_machine": vm.pk,
+                "kind": "tty",
+                "selector": "/dev/ttyUSB0",
+                "index": 0,
                 "cgroup_allow": "c 188:* rwm",
             },
         ]
@@ -96,20 +123,37 @@ class GuestProfileAPITest(*_CRUD):
         node = make_device("api-node")
         for i, name in enumerate(("api-p1", "api-p2", "api-p3")):
             GuestProfile.objects.create(
-                virtual_machine=make_vm(name), guest_type="container",
-                vmid=9000 + i, node=node, storage="local-zfs",
+                virtual_machine=make_vm(name),
+                guest_type="container",
+                vmid=9000 + i,
+                node=node,
+                storage="local-zfs",
             )
         cls.create_data = [
-            {"virtual_machine": make_vm("api-p4").pk, "guest_type": "container", "vmid": 9100,
-             "manage_journald": True},
-            {"virtual_machine": make_vm("api-p5").pk, "guest_type": "vm", "vmid": 9101,
-             "bios": "ovmf", "cpu_type": "host", "unprivileged": False},
-            {"virtual_machine": make_vm("api-p6").pk, "guest_type": "container",
-             "storage": "local-lvm", "cpu_units": 1},
-            {"virtual_machine": make_vm("api-p7").pk, "guest_type": "vm", "vmid": 9102,
-             "cpu_units": 1, "balloon": 2048, "memory_shares": 0},
+            {"virtual_machine": make_vm("api-p4").pk, "guest_type": "container", "vmid": 9100, "manage_journald": True},
+            {
+                "virtual_machine": make_vm("api-p5").pk,
+                "guest_type": "vm",
+                "vmid": 9101,
+                "bios": "ovmf",
+                "cpu_type": "host",
+                "unprivileged": False,
+            },
+            {
+                "virtual_machine": make_vm("api-p6").pk,
+                "guest_type": "container",
+                "storage": "local-lvm",
+                "cpu_units": 1,
+            },
+            {
+                "virtual_machine": make_vm("api-p7").pk,
+                "guest_type": "vm",
+                "vmid": 9102,
+                "cpu_units": 1,
+                "balloon": 2048,
+                "memory_shares": 0,
+            },
         ]
-
 
     def test_patch_only_manage_journald(self):
         # The pipeline's writes (card 393) PATCH this one key; nothing else on the row may move.
@@ -142,23 +186,35 @@ class BackupJobAPITest(*_CRUD):
         node = make_device("api-backup-node")
         for i in range(3):
             BackupJob.objects.create(
-                node=node, job_id=f"backup-api-{i}", storage="pbs", schedule="21:00",
+                node=node,
+                job_id=f"backup-api-{i}",
+                storage="pbs",
+                schedule="21:00",
             )
         cls.create_data = [
             {"node": node.pk, "job_id": "backup-new-1", "storage": "pbs", "schedule": "21:00"},
-            {"node": node.pk, "job_id": "backup-new-2", "storage": "pbs", "schedule": "21:15",
-             "mode": "suspend", "notes_template": "{{guestname}}",
-             "notification_mode": "notification-system", "pbs_change_detection_mode": "metadata"},
-            {"node": node.pk, "job_id": "backup-new-3", "storage": "local", "schedule": "sun 02:00",
-             "enabled": False},
+            {
+                "node": node.pk,
+                "job_id": "backup-new-2",
+                "storage": "pbs",
+                "schedule": "21:15",
+                "mode": "suspend",
+                "notes_template": "{{guestname}}",
+                "notification_mode": "notification-system",
+                "pbs_change_detection_mode": "metadata",
+            },
+            {"node": node.pk, "job_id": "backup-new-3", "storage": "local", "schedule": "sun 02:00", "enabled": False},
         ]
 
     def test_vmids_is_derived_and_read_only(self):
         self.add_permissions("netbox_guests.view_backupjob", "netbox_guests.change_backupjob")
         job = BackupJob.objects.first()
         GuestProfile.objects.create(
-            virtual_machine=make_vm("api-bj-ct"), guest_type="container", vmid=4242,
-            node=job.node, backup_job=job,
+            virtual_machine=make_vm("api-bj-ct"),
+            guest_type="container",
+            vmid=4242,
+            node=job.node,
+            backup_job=job,
         )
         url = self._get_detail_url(job)
         self.assertEqual(self.client.get(url, **self.header).data["vmids"], [4242])
@@ -177,19 +233,43 @@ class PveStorageAPITest(*_CRUD):
         ip = IPAddress.objects.create(address="172.23.0.250/24")
         for i in range(3):
             PveStorage.objects.create(
-                node=node, storage_id=f"pbs-api-{i}", server=ip, datastore="pbs",
-                username="pve@pbs", bao_secret_path="prod/boden/infra/hq/pbs/pve",
+                node=node,
+                storage_id=f"pbs-api-{i}",
+                server=ip,
+                datastore="pbs",
+                username="pve@pbs",
+                bao_secret_path="prod/boden/infra/hq/pbs/pve",
             )
         fp = ":".join(["0f"] * 32)
         cls.create_data = [
-            {"node": node.pk, "storage_id": "pbs-new-1", "server": ip.pk, "datastore": "pbs",
-             "username": "pve@pbs", "bao_secret_path": "prod/boden/infra/hq/pbs/pve"},
-            {"node": node.pk, "storage_id": "pbs-new-2", "server": ip.pk, "datastore": "pbs",
-             "username": "pve@pbs", "bao_secret_path": "prod/boden/infra/hq/pbs/pve",
-             "fingerprint": fp, "port": 8008},
-            {"node": node.pk, "storage_id": "pbs-new-3", "server": ip.pk, "datastore": "tank",
-             "username": "pve@pbs", "bao_secret_path": "prod/boden/infra/hq/pbs/pve",
-             "enabled": False, "content": "backup"},
+            {
+                "node": node.pk,
+                "storage_id": "pbs-new-1",
+                "server": ip.pk,
+                "datastore": "pbs",
+                "username": "pve@pbs",
+                "bao_secret_path": "prod/boden/infra/hq/pbs/pve",
+            },
+            {
+                "node": node.pk,
+                "storage_id": "pbs-new-2",
+                "server": ip.pk,
+                "datastore": "pbs",
+                "username": "pve@pbs",
+                "bao_secret_path": "prod/boden/infra/hq/pbs/pve",
+                "fingerprint": fp,
+                "port": 8008,
+            },
+            {
+                "node": node.pk,
+                "storage_id": "pbs-new-3",
+                "server": ip.pk,
+                "datastore": "tank",
+                "username": "pve@pbs",
+                "bao_secret_path": "prod/boden/infra/hq/pbs/pve",
+                "enabled": False,
+                "content": "backup",
+            },
         ]
 
     def test_bad_fingerprint_is_rejected(self):
@@ -214,10 +294,11 @@ class GuestInterfaceConfigAPITest(*_CRUD):
                 bridge=f"vmbr{n}",
             )
         cls.create_data = [
-            {"interface": VMInterface.objects.create(virtual_machine=vm, name="eth10").pk,
-             "bridge": "vmbr0", "gateway": "192.0.2.1"},
-            {"interface": VMInterface.objects.create(virtual_machine=vm, name="eth11").pk,
-             "bridge": "vmbr1"},
-            {"interface": VMInterface.objects.create(virtual_machine=vm, name="eth12").pk,
-             "gateway": "198.51.100.1"},
+            {
+                "interface": VMInterface.objects.create(virtual_machine=vm, name="eth10").pk,
+                "bridge": "vmbr0",
+                "gateway": "192.0.2.1",
+            },
+            {"interface": VMInterface.objects.create(virtual_machine=vm, name="eth11").pk, "bridge": "vmbr1"},
+            {"interface": VMInterface.objects.create(virtual_machine=vm, name="eth12").pk, "gateway": "198.51.100.1"},
         ]
