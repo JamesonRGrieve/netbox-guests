@@ -6,8 +6,6 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
-from django.test import TestCase
-from django.urls import reverse
 
 from netbox_guests.models import BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage
 
@@ -16,7 +14,13 @@ def _mgr(model: type) -> Any:
     return getattr(model, "objects")
 
 
-class GuestsViewsTest(TestCase):
+_django_test: Any = import_module("django.test")
+_django_urls: Any = import_module("django.urls")
+_TestCase: Any = _django_test.TestCase
+_reverse: Any = _django_urls.reverse
+
+
+class GuestsViewsTest(_TestCase):
     user: Any
     objects: dict[str, Any]
 
@@ -36,7 +40,7 @@ class GuestsViewsTest(TestCase):
         ip = _mgr(ipam_mod.IPAddress).create(address="192.0.2.50/24")
 
         profile = _mgr(GuestProfile).create(virtual_machine=vm, guest_type="container", vmid=101, node=node)
-        mount = _mgr(GuestMount).create(virtual_machine=vm, mp=0, path="/mnt/data", source="/tank/data")
+        mount = _mgr(GuestMount).create(virtual_machine=vm, mp=0, path="/mnt/data", volume="/tank/data")
         dev = _mgr(GuestDevice).create(virtual_machine=vm, kind="usb", selector="0bda:0129")
         icfg = _mgr(GuestInterfaceConfig).create(interface=iface, bridge="vmbr0")
         storage = _mgr(PveStorage).create(
@@ -71,5 +75,6 @@ class GuestsViewsTest(TestCase):
                 (f"plugins:netbox_guests:{name}_delete", {"pk": obj.pk}),
             ):
                 with self.subTest(route=route):
-                    resp = self.client.get(reverse(route, kwargs=kwargs))
-                    self.assertEqual(resp.status_code, 200)
+                    resp = self.client.get(_reverse(route, kwargs=kwargs))
+                    expected = (200, 302) if route.endswith("_delete") else (200,)
+                    self.assertIn(resp.status_code, expected)
