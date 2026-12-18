@@ -6,12 +6,14 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
-
 from netbox_guests.models import BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage
 
 
+_OBJECTS = "objects"
+
+
 def _mgr(model: type) -> Any:
-    return getattr(model, "objects")
+    return getattr(model, _OBJECTS)
 
 
 _django_test: Any = import_module("django.test")
