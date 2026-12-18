@@ -8,7 +8,6 @@ from typing import Any
 
 from netbox_guests.models import BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage
 
-
 _OBJECTS = "objects"
 
 
