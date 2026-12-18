@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import django_filters
-from django.db.models import Q
-from netbox.filtersets import NetBoxModelFilterSet
 from dcim.models import Device
+from django.db.models import Q
 from ipam.models import IPAddress
-from virtualization.models import VMInterface, VirtualMachine
+from netbox.filtersets import NetBoxModelFilterSet
+from virtualization.models import VirtualMachine, VMInterface
+
 from .choices import (
     BackupChangeDetectionModeChoices,
     BackupModeChoices,
@@ -41,7 +42,7 @@ class GuestMountFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = GuestMount
-        fields = ["id", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path"]
+        fields = ("id", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path")
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(volume__icontains=value) | Q(path__icontains=value))
@@ -63,7 +64,7 @@ class GuestDeviceFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = GuestDevice
-        fields = ["id", "kind", "selector", "index", "mode", "gid"]
+        fields = ("id", "kind", "selector", "index", "mode", "gid")
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(selector__icontains=value) | Q(description__icontains=value))
@@ -107,7 +108,7 @@ class GuestProfileFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = GuestProfile
-        fields = [
+        fields = (
             "id",
             "vmid",
             "pool",
@@ -135,7 +136,7 @@ class GuestProfileFilterSet(NetBoxModelFilterSet):
             "cpu_units",
             "balloon",
             "memory_shares",
-        ]
+        )
 
     def search(self, queryset, name, value):
         return queryset.filter(
@@ -214,7 +215,7 @@ class GuestInterfaceConfigFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = GuestInterfaceConfig
-        fields = ["id", "bridge", "gateway"]
+        fields = ("id", "bridge", "gateway")
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(bridge__icontains=value) | Q(interface__virtual_machine__name__icontains=value))

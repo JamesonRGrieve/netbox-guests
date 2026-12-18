@@ -21,13 +21,13 @@ class DeviceKindChoices(ChoiceSet):
     TTY = "tty"
     PCI = "pci"
     OTHER = "other"
-    CHOICES = [
+    CHOICES = (
         (GPU, "GPU", "green"),
         (USB, "USB", "blue"),
         (TTY, "TTY / serial", "cyan"),
         (PCI, "PCI", "purple"),
         (OTHER, "Other", "gray"),
-    ]
+    )
 
 
 class GuestTypeChoices(ChoiceSet):
@@ -37,10 +37,10 @@ class GuestTypeChoices(ChoiceSet):
 
     CONTAINER = "container"
     VM = "vm"
-    CHOICES = [
+    CHOICES = (
         (CONTAINER, "Container (LXC)", "cyan"),
         (VM, "Virtual Machine (KVM)", "blue"),
-    ]
+    )
 
 
 class PveBiosChoices(ChoiceSet):
@@ -49,10 +49,10 @@ class PveBiosChoices(ChoiceSet):
 
     SEABIOS = "seabios"
     OVMF = "ovmf"
-    CHOICES = [
+    CHOICES = (
         (SEABIOS, "SeaBIOS", "gray"),
         (OVMF, "OVMF (UEFI)", "purple"),
-    ]
+    )
 
 
 class BackupModeChoices(ChoiceSet):
@@ -116,10 +116,10 @@ class LxcFeatureChoices(ChoiceSet):
     FUSE = "fuse"
     MOUNT = "mount"
     MKNOD = "mknod"
-    CHOICES = [
+    CHOICES = (
         (NESTING, "nesting", "green"),
         (KEYCTL, "keyctl", "blue"),
         (FUSE, "fuse", "cyan"),
         (MOUNT, "mount", "orange"),
         (MKNOD, "mknod", "red"),
-    ]
+    )

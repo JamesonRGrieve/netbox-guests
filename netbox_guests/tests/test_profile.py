@@ -7,15 +7,17 @@ intent that belongs to the other guest kind, the sandbox self-reference guard, a
 the parent VM / interface.
 """
 
+from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Site
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
 from django.db.utils import IntegrityError
 from django.test import TestCase
-from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Site
 from virtualization.models import VMInterface
+
 from netbox_guests.choices import GuestTypeChoices, LxcFeatureChoices, PveBiosChoices
 from netbox_guests.models import GuestInterfaceConfig, GuestProfile
+
 from .utils import make_vm
 
 

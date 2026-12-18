@@ -245,6 +245,7 @@ def _ct(apps, app_label, model):
 
 def install(apps, schema_editor=None):
     """Idempotently create the choice sets + custom fields. Safe to re-run (get_or_create)."""
+    del schema_editor
     CustomField = apps.get_model("extras", "CustomField")
     CustomFieldChoiceSet = apps.get_model("extras", "CustomFieldChoiceSet")
 
@@ -277,6 +278,7 @@ def install(apps, schema_editor=None):
 
 def uninstall(apps, schema_editor=None):
     """Reverse of :func:`install` -- remove the custom fields + choice sets this plugin owns."""
+    del schema_editor
     CustomField = apps.get_model("extras", "CustomField")
     CustomFieldChoiceSet = apps.get_model("extras", "CustomFieldChoiceSet")
     CustomField.objects.filter(name__in=[s["name"] for s in SPECS]).delete()

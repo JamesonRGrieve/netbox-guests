@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from netbox.api.serializers import NetBoxModelSerializer
-from rest_framework import serializers
 from dcim.api.serializers import DeviceSerializer
 from ipam.api.serializers import IPAddressSerializer
+from netbox.api.serializers import NetBoxModelSerializer
+from rest_framework import serializers
 from virtualization.api.serializers import (
-    VMInterfaceSerializer,
     VirtualMachineSerializer,
+    VMInterfaceSerializer,
 )
+
 from ..models import (
     BackupJob,
     GuestDevice,
@@ -28,7 +29,7 @@ class GuestMountSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestMount
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -44,8 +45,8 @@ class GuestMountSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "virtual_machine", "mp", "path"]
+        )
+        brief_fields = ("id", "url", "display", "virtual_machine", "mp", "path")
 
 
 class GuestDeviceSerializer(NetBoxModelSerializer):
@@ -54,7 +55,7 @@ class GuestDeviceSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestDevice
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -71,8 +72,8 @@ class GuestDeviceSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "virtual_machine", "kind", "selector", "index"]
+        )
+        brief_fields = ("id", "url", "display", "virtual_machine", "kind", "selector", "index")
 
 
 class BackupJobSerializer(NetBoxModelSerializer):
@@ -150,7 +151,7 @@ class GuestProfileSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestProfile
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -192,8 +193,8 @@ class GuestProfileSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "virtual_machine", "guest_type", "vmid"]
+        )
+        brief_fields = ("id", "url", "display", "virtual_machine", "guest_type", "vmid")
 
 
 class GuestInterfaceConfigSerializer(NetBoxModelSerializer):
@@ -202,7 +203,7 @@ class GuestInterfaceConfigSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestInterfaceConfig
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -213,5 +214,5 @@ class GuestInterfaceConfigSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "interface", "bridge", "gateway"]
+        )
+        brief_fields = ("id", "url", "display", "interface", "bridge", "gateway")

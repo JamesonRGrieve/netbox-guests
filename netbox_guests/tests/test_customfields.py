@@ -6,6 +6,7 @@ loudly, which is the intended signal."""
 
 from django.test import TestCase
 from extras.models import CustomField, CustomFieldChoiceSet
+
 from netbox_guests.customfields import CHOICE_SETS, SPECS
 
 
