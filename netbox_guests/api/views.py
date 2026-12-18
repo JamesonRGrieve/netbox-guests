@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from netbox.api.viewsets import NetBoxModelViewSet
+
 from .. import filtersets
 from ..models import (
     BackupJob,

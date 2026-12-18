@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
+
 from .models import (
     BackupJob,
     GuestDevice,

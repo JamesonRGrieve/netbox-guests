@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from dcim.models import Device
 from django import forms
+from ipam.models import IPAddress
 from netbox.forms import NetBoxModelFilterSetForm, NetBoxModelForm
 from utilities.forms.fields import (
     DynamicModelChoiceField,
@@ -7,9 +9,8 @@ from utilities.forms.fields import (
     TagFilterField,
 )
 from utilities.forms.rendering import FieldSet
-from dcim.models import Device
-from ipam.models import IPAddress
-from virtualization.models import VMInterface, VirtualMachine
+from virtualization.models import VirtualMachine, VMInterface
+
 from .choices import (
     BackupModeChoices,
     DeviceKindChoices,
@@ -46,7 +47,7 @@ class GuestMountForm(NetBoxModelForm):
 
     class Meta:
         model = GuestMount
-        fields = [
+        fields = (
             "virtual_machine",
             "mp",
             "volume",
@@ -56,7 +57,7 @@ class GuestMountForm(NetBoxModelForm):
             "size_gib",
             "moved_from_path",
             "tags",
-        ]
+        )
 
 
 class GuestMountFilterForm(NetBoxModelFilterSetForm):
@@ -78,7 +79,7 @@ class GuestDeviceForm(NetBoxModelForm):
 
     class Meta:
         model = GuestDevice
-        fields = [
+        fields = (
             "virtual_machine",
             "kind",
             "selector",
@@ -89,7 +90,7 @@ class GuestDeviceForm(NetBoxModelForm):
             "gid",
             "description",
             "tags",
-        ]
+        )
 
 
 class GuestDeviceFilterForm(NetBoxModelFilterSetForm):
@@ -151,7 +152,7 @@ class GuestProfileForm(NetBoxModelForm):
 
     class Meta:
         model = GuestProfile
-        fields = [
+        fields = (
             "virtual_machine",
             "guest_type",
             "vmid",
@@ -187,7 +188,7 @@ class GuestProfileForm(NetBoxModelForm):
             "sandbox_of",
             "description_template",
             "tags",
-        ]
+        )
 
 
 class GuestProfileFilterForm(NetBoxModelFilterSetForm):
@@ -285,7 +286,7 @@ class GuestInterfaceConfigForm(NetBoxModelForm):
 
     class Meta:
         model = GuestInterfaceConfig
-        fields = ["interface", "bridge", "gateway", "tags"]
+        fields = ("interface", "bridge", "gateway", "tags")
 
 
 class GuestInterfaceConfigFilterForm(NetBoxModelFilterSetForm):

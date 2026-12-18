@@ -15,7 +15,9 @@ from importlib import import_module
 from django.apps import apps as global_apps
 from django.test import TestCase
 from virtualization.models import VMInterface
+
 from netbox_guests.models import GuestInterfaceConfig, GuestProfile
+
 from .test_profile import make_device
 from .utils import make_vm
 

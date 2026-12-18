@@ -4,6 +4,7 @@
 from django.test import TestCase
 from ipam.models import IPAddress
 from virtualization.models import VMInterface
+
 from netbox_guests.filtersets import (
     BackupJobFilterSet,
     GuestDeviceFilterSet,
@@ -20,6 +21,7 @@ from netbox_guests.models import (
     GuestProfile,
     PveStorage,
 )
+
 from .utils import make_vm
 
 

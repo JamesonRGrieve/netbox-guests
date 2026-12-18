@@ -76,14 +76,14 @@ class GuestMount(NetBoxModel):
     )
 
     class Meta:
-        ordering = ["virtual_machine", "mp"]
+        ordering = ("virtual_machine", "mp")
         verbose_name = "Guest Mount"
-        constraints = [
+        constraints = (
             models.UniqueConstraint(
                 fields=["virtual_machine", "mp"],
                 name="netbox_guests_guestmount_unique_vm_mp",
             ),
-        ]
+        )
 
     def __str__(self):
         return f"{self.virtual_machine}: mp{self.mp} → {self.path}"
@@ -140,14 +140,14 @@ class GuestDevice(NetBoxModel):
     description = models.CharField(max_length=255, blank=True)
 
     class Meta:
-        ordering = ["virtual_machine", "kind", "index", "selector"]
+        ordering = ("virtual_machine", "kind", "index", "selector")
         verbose_name = "Guest Device"
-        constraints = [
+        constraints = (
             models.UniqueConstraint(
                 fields=["virtual_machine", "kind", "selector", "index"],
                 name="netbox_guests_guestdevice_unique_vm_kind_selector_index",
             ),
-        ]
+        )
 
     def __str__(self):
         return f"{self.virtual_machine}: {self.kind}/{self.selector}"
@@ -456,15 +456,15 @@ class GuestProfile(NetBoxModel):
     )
 
     class Meta:
-        ordering = ["virtual_machine"]
+        ordering = ("virtual_machine",)
         verbose_name = "Guest Profile"
-        constraints = [
+        constraints = (
             models.UniqueConstraint(
                 fields=["vmid"],
                 name="netbox_guests_guestprofile_unique_vmid",
                 condition=models.Q(vmid__isnull=False),
             ),
-        ]
+        )
 
     def __str__(self):
         return f"{self.virtual_machine}: {self.get_guest_type_display()}"
@@ -539,7 +539,7 @@ class GuestInterfaceConfig(NetBoxModel):
     )
 
     class Meta:
-        ordering = ["interface"]
+        ordering = ("interface",)
         verbose_name = "Guest Interface Config"
 
     def __str__(self):

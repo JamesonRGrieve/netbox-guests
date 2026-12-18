@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from netbox.views import generic
+
 from . import filtersets, forms, models, tables
 from .detail import GenericDetailView
 

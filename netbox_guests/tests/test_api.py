@@ -2,11 +2,12 @@
 """REST API CRUD tests (real DB + real API client, no mocks). Composes the explicit CRUD mixins
 (no GraphQL type shipped). The (vm, mp) unique constraint means each row needs a distinct mp."""
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from ipam.models import IPAddress
 from utilities.testing import APIViewTestCases
 from virtualization.models import VMInterface
+
 from netbox_guests.models import (
     BackupJob,
     GuestDevice,
@@ -15,6 +16,7 @@ from netbox_guests.models import (
     GuestProfile,
     PveStorage,
 )
+
 from .test_profile import make_device
 from .utils import make_vm
 
@@ -38,8 +40,8 @@ _CRUD = (
 
 class GuestMountAPITest(*_CRUD):
     model = GuestMount
-    brief_fields = ["display", "id", "mp", "path", "url", "virtual_machine"]
-    bulk_update_data = {"read_only": True}
+    brief_fields: ClassVar[Any] = ["display", "id", "mp", "path", "url", "virtual_machine"]
+    bulk_update_data: ClassVar[Any] = {"read_only": True}
 
     @classmethod
     def setUpTestData(cls):
@@ -75,8 +77,8 @@ class GuestMountAPITest(*_CRUD):
 
 class GuestDeviceAPITest(*_CRUD):
     model = GuestDevice
-    brief_fields = ["display", "id", "index", "kind", "selector", "url", "virtual_machine"]
-    bulk_update_data = {"mode": "0660"}
+    brief_fields: ClassVar[Any] = ["display", "id", "index", "kind", "selector", "url", "virtual_machine"]
+    bulk_update_data: ClassVar[Any] = {"mode": "0660"}
 
     @classmethod
     def setUpTestData(cls):
@@ -115,8 +117,8 @@ class GuestDeviceAPITest(*_CRUD):
 
 class GuestProfileAPITest(*_CRUD):
     model = GuestProfile
-    brief_fields = ["display", "guest_type", "id", "url", "virtual_machine", "vmid"]
-    bulk_update_data = {"onboot": True}
+    brief_fields: ClassVar[Any] = ["display", "guest_type", "id", "url", "virtual_machine", "vmid"]
+    bulk_update_data: ClassVar[Any] = {"onboot": True}
 
     @classmethod
     def setUpTestData(cls):
@@ -282,8 +284,8 @@ class PveStorageAPITest(*_CRUD):
 
 class GuestInterfaceConfigAPITest(*_CRUD):
     model = GuestInterfaceConfig
-    brief_fields = ["bridge", "display", "gateway", "id", "interface", "url"]
-    bulk_update_data = {"bridge": "vmbr9"}
+    brief_fields: ClassVar[Any] = ["bridge", "display", "gateway", "id", "interface", "url"]
+    bulk_update_data: ClassVar[Any] = {"bridge": "vmbr9"}
 
     @classmethod
     def setUpTestData(cls):
