@@ -18,6 +18,8 @@ needs that core does not carry:
 Secrets are never stored: only an OpenBao path and ``has_*`` existence flags.
 """
 
+from typing import ClassVar
+
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -76,7 +78,7 @@ class GuestMount(NetBoxModel):
     )
 
     class Meta:
-        ordering = ("virtual_machine", "mp")
+        ordering: ClassVar[list[str]] = ["virtual_machine", "mp"]
         verbose_name = "Guest Mount"
         constraints = (
             models.UniqueConstraint(
@@ -140,7 +142,7 @@ class GuestDevice(NetBoxModel):
     description = models.CharField(max_length=255, blank=True)
 
     class Meta:
-        ordering = ("virtual_machine", "kind", "index", "selector")
+        ordering: ClassVar[list[str]] = ["virtual_machine", "kind", "index", "selector"]
         verbose_name = "Guest Device"
         constraints = (
             models.UniqueConstraint(
@@ -456,7 +458,7 @@ class GuestProfile(NetBoxModel):
     )
 
     class Meta:
-        ordering = ("virtual_machine",)
+        ordering: ClassVar[list[str]] = ["virtual_machine"]
         verbose_name = "Guest Profile"
         constraints = (
             models.UniqueConstraint(
@@ -539,7 +541,7 @@ class GuestInterfaceConfig(NetBoxModel):
     )
 
     class Meta:
-        ordering = ("interface",)
+        ordering: ClassVar[list[str]] = ["interface"]
         verbose_name = "Guest Interface Config"
 
     def __str__(self):
