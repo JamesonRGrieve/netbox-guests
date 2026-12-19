@@ -81,6 +81,7 @@ class GuestProfileTable(NetBoxTable):
     agent = columns.BooleanColumn()
     cloud_init = columns.BooleanColumn()
     tags = columns.TagColumn(url_name="plugins:netbox_guests:guestprofile_list")
+    features = columns.ArrayColumn()
 
     class Meta(NetBoxTable.Meta):
         model = GuestProfile
