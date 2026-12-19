@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.utils.text import capfirst
 from netbox.views import generic
 
 if TYPE_CHECKING:
@@ -27,6 +26,24 @@ if TYPE_CHECKING:
 # Shown elsewhere on the page (tags and custom fields have their own panels) or of no use to a
 # reader.
 HIDDEN_FIELDS = frozenset({"id", "created", "last_updated", "custom_field_data", "tags", "comments"})
+
+
+# Words Django's default verbose_name leaves in lower case, as a page writes them.
+INITIALISMS = {
+    word.lower(): word
+    for word in (
+        "ACL ACME ADC AGC ANC API BIOS BPDU CA CIDR CNAM CPU CRC DB DCS DDNS DHCP DKIM DNS DNSSEC DTMF DUID E911 "
+        "EAB FC FPM FPS FQDN GB GiB GID GOP GPS GPU GPUs GTID HA HMAC HSTS HTTP HTTPS ID IO IP IPs ISO JSON LAN LB "
+        "MAC MB MCP MPM MSS MTU NAT NTP NUMA NXDOMAIN OpenBao OS PBS PBX PVE RSSI RTSP RX SHA256 SIP SMS SNMP SNR "
+        "SSH SSL SST TB TCP TFTP TLS TTL TX UID URL UUID VLAN VLANs VM VMID VPN VRAM WAL WAN WP"
+    ).split()
+}
+
+
+def field_label(name: str) -> str:
+    """``name`` as a row label: a capital first letter, and initialisms written their usual way."""
+    text = " ".join(INITIALISMS.get(word, word) for word in name.split(" "))
+    return text[:1].upper() + text[1:]
 
 
 def _row(label: str, kind: str, value: object) -> dict[str, object]:
@@ -41,7 +58,7 @@ def _json_text(value: object) -> str | None:
 
 def _field_row(instance: models.Model, field: models.Field[object, object]) -> dict[str, object]:
     name = field.name
-    label = capfirst(str(field.verbose_name))
+    label = field_label(str(field.verbose_name))
     if isinstance(field, models.ForeignKey):  # OneToOneField included
         has_value = getattr(instance, field.attname) is not None
         return _row(label, "object", getattr(instance, name) if has_value else None)
@@ -76,11 +93,11 @@ def detail_rows(instance: models.Model) -> list[dict[str, object]]:
         if name in HIDDEN_FIELDS or name in gfk_parts:
             continue
         if isinstance(field, GenericForeignKey):
-            label = capfirst(name.replace("_", " "))
+            label = field_label(name.replace("_", " "))
             rows.append(_row(label, "object", getattr(instance, name, None)))
         elif isinstance(field, models.ManyToManyField):
             related = list(getattr(instance, name).all()) if instance.pk is not None else []
-            rows.append(_row(capfirst(str(field.verbose_name)), "objects", related))
+            rows.append(_row(field_label(str(field.verbose_name)), "objects", related))
         elif isinstance(field, models.Field) and field.concrete:
             rows.append(_field_row(instance, field))
     return rows
