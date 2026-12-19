@@ -11,6 +11,9 @@ from .models import (
     PveStorage,
 )
 
+# An empty list shows the table's dash, like a missing value.
+NO_ITEMS = (None, "", list[str]())
+
 
 class GuestMountTable(NetBoxTable):
     virtual_machine = tables.Column(linkify=True)
@@ -81,7 +84,7 @@ class GuestProfileTable(NetBoxTable):
     agent = columns.BooleanColumn()
     cloud_init = columns.BooleanColumn()
     tags = columns.TagColumn(url_name="plugins:netbox_guests:guestprofile_list")
-    features = columns.ArrayColumn()
+    features = columns.ArrayColumn(empty_values=NO_ITEMS)
 
     class Meta(NetBoxTable.Meta):
         model = GuestProfile

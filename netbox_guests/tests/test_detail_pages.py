@@ -56,3 +56,14 @@ class DetailPageTest(SimpleTestCase):
             with self.subTest(model=model.__name__):
                 rows = detail.detail_rows(model())
                 self.assertTrue(all(set(row) == {"label", "kind", "value"} for row in rows))
+
+    def test_labels_keep_initialisms_in_capitals(self) -> None:
+        for name, label in (
+            ("dns provider", "DNS provider"),
+            ("max size mb", "Max size MB"),
+            ("openbao path", "OpenBao path"),
+            ("SSL mode", "SSL mode"),
+            ("capital letter", "Capital letter"),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(detail.field_label(name), label)

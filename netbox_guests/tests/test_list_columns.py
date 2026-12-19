@@ -34,4 +34,5 @@ class ArrayColumnTest(_TestCase):
                 checked += 1
                 with self.subTest(table=table.__name__, field=field.name):
                     self.assertIsInstance(shown[field.name], _columns.ArrayColumn)
+                    self.assertIn([], shown[field.name].empty_values)
         self.assertGreater(checked, 0)
