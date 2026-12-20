@@ -5,20 +5,27 @@
 # Adds BackupJob (a PVE scheduled vzdump job on one node) and GuestProfile.backup_job (nullable FK:
 # the job that backs a guest up). Schema only and purely additive: no existing row changes, and a
 # rollback to v0.3.1 leaves a table and a nullable column it never reads.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.db.models.deletion
 import taggit.managers
 import utilities.json
 from django.db import migrations, models
 
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
+
 
 class Migration(migrations.Migration):
-    dependencies = (
+    dependencies: list[tuple[str, str]] = [
         ("extras", "__first__"),
         ("dcim", "__first__"),
         ("netbox_guests", "0007_guestprofile_protection"),
-    )
+    ]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.CreateModel(
             name="BackupJob",
             fields=[
@@ -58,4 +65,4 @@ class Migration(migrations.Migration):
                 related_name="guests", to="netbox_guests.backupjob",
             ),
         ),
-    )
+    ]

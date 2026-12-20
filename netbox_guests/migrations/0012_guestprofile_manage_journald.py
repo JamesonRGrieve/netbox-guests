@@ -5,13 +5,20 @@
 # Adds GuestProfile.manage_journald: the pipeline manages a guest's journald drop-in only where this is
 # true (operator 2026-11-19, card 393). False on every existing row; db_default keeps the column
 # insertable by code that predates it, so a rollback needs no restore.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.db import migrations, models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 
 class Migration(migrations.Migration):
-    dependencies = (("netbox_guests", "0011_guestprofile_priority"),)
+    dependencies: list[tuple[str, str]] = [("netbox_guests", "0011_guestprofile_priority"),]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.AddField(
             model_name="guestprofile",
             name="manage_journald",
@@ -22,4 +29,4 @@ class Migration(migrations.Migration):
                 "flagged here get one.",
             ),
         ),
-    )
+    ]

@@ -5,13 +5,20 @@
 # Adds GuestMount.size_gib: the size of a PVE storage volume the pipeline allocates once and then
 # references by volid. Nullable and purely additive: existing (bind-path) mounts keep NULL, and a
 # rollback to the previous release leaves a column it never reads.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.db import migrations, models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 
 class Migration(migrations.Migration):
-    dependencies = (("netbox_guests", "0008_backupjob"),)
+    dependencies: list[tuple[str, str]] = [("netbox_guests", "0008_backupjob"),]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.AddField(
             model_name="guestmount",
             name="size_gib",
@@ -24,4 +31,4 @@ class Migration(migrations.Migration):
                 ),
             ),
         ),
-    )
+    ]

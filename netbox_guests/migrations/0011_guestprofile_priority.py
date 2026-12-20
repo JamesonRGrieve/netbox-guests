@@ -5,14 +5,21 @@
 # Adds the guest's scheduling priority to GuestProfile: cpu_units (PVE cpuunits, both kinds) and
 # the KVM auto-ballooning pair balloon / memory_shares. All nullable, so no existing row changes
 # and a rollback to 0.5.0 leaves columns it never reads.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.core.validators
 from django.db import migrations, models
 
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
+
 
 class Migration(migrations.Migration):
-    dependencies = (("netbox_guests", "0010_pvestorage"),)
+    dependencies: list[tuple[str, str]] = [("netbox_guests", "0010_pvestorage"),]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.AddField(
             model_name="guestprofile",
             name="cpu_units",
@@ -44,4 +51,4 @@ class Migration(migrations.Migration):
                 validators=[django.core.validators.MaxValueValidator(50000)],
             ),
         ),
-    )
+    ]

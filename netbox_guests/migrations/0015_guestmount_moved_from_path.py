@@ -6,13 +6,20 @@
 # data was moved onto it and the mount repathed on purpose (operator 2026-12-08: "Typed field, then
 # forget"). It replaces the pipeline's written list of such guests. Blank on every existing row;
 # db_default keeps the column insertable by code that predates it.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.db import migrations, models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 
 class Migration(migrations.Migration):
-    dependencies = (("netbox_guests", "0014_backupjob_pbs_change_detection_mode"),)
+    dependencies: list[tuple[str, str]] = [("netbox_guests", "0014_backupjob_pbs_change_detection_mode"),]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.AddField(
             model_name="guestmount",
             name="moved_from_path",
@@ -27,4 +34,4 @@ class Migration(migrations.Migration):
                 ),
             ),
         ),
-    )
+    ]

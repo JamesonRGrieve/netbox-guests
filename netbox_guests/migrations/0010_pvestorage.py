@@ -5,22 +5,29 @@
 # Adds PveStorage (a PVE storage definition on one node, today a PBS datastore). Schema only and
 # purely additive: no existing row changes, and a rollback to the previous release leaves a table
 # it never reads.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.core.validators
 import django.db.models.deletion
 import taggit.managers
 import utilities.json
 from django.db import migrations, models
 
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
+
 
 class Migration(migrations.Migration):
-    dependencies = (
+    dependencies: list[tuple[str, str]] = [
         ("extras", "__first__"),
         ("dcim", "__first__"),
         ("ipam", "__first__"),
         ("netbox_guests", "0009_guestmount_size_gib"),
-    )
+    ]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.CreateModel(
             name="PveStorage",
             fields=[
@@ -60,4 +67,4 @@ class Migration(migrations.Migration):
                 fields=("node", "storage_id"), name="netbox_guests_pvestorage_unique_node_storage_id",
             ),
         ),
-    )
+    ]
