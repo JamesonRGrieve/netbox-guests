@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from typing import Any
+
 import django_filters
 from dcim.models import Device
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from ipam.models import IPAddress
 from netbox.filtersets import NetBoxModelFilterSet
 from virtualization.models import VirtualMachine, VMInterface
@@ -44,7 +48,7 @@ class GuestMountFilterSet(NetBoxModelFilterSet):
         model = GuestMount
         fields = ("id", "mp", "volume", "path", "read_only", "backup", "size_gib", "moved_from_path")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(Q(volume__icontains=value) | Q(path__icontains=value))
 
 
@@ -66,7 +70,7 @@ class GuestDeviceFilterSet(NetBoxModelFilterSet):
         model = GuestDevice
         fields = ("id", "kind", "selector", "index", "mode", "gid")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(Q(selector__icontains=value) | Q(description__icontains=value))
 
 
@@ -138,7 +142,7 @@ class GuestProfileFilterSet(NetBoxModelFilterSet):
             "memory_shares",
         )
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(
             Q(virtual_machine__name__icontains=value)
             | Q(storage__icontains=value)
@@ -166,7 +170,7 @@ class BackupJobFilterSet(NetBoxModelFilterSet):
         model = BackupJob
         fields = ("id", "job_id", "storage", "schedule", "enabled", "repeat_missed")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(
             Q(job_id__icontains=value) | Q(storage__icontains=value) | Q(description__icontains=value)
         )
@@ -195,7 +199,7 @@ class PveStorageFilterSet(NetBoxModelFilterSet):
         model = PveStorage
         fields = ("id", "storage_id", "datastore", "username", "enabled")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(
             Q(storage_id__icontains=value) | Q(datastore__icontains=value) | Q(description__icontains=value)
         )
@@ -217,5 +221,5 @@ class GuestInterfaceConfigFilterSet(NetBoxModelFilterSet):
         model = GuestInterfaceConfig
         fields = ("id", "bridge", "gateway")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(Q(bridge__icontains=value) | Q(interface__virtual_machine__name__icontains=value))

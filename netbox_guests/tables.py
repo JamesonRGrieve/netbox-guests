@@ -1,4 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any
+
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
 
@@ -169,7 +174,7 @@ class BackupJobTable(NetBoxTable):
         )
         default_columns = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
 
-    def render_vmids(self, value):
+    def render_vmids(self, value: Iterable[Any]) -> str:
         return ", ".join(str(v) for v in value) or "—"
 
 

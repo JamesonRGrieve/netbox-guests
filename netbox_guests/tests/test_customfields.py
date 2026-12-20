@@ -4,13 +4,17 @@ the right content types. Runs against the migrated test DB (no mocks) -- if the 
 names are wrong for the running NetBox, the migration fails at test-DB build and these error
 loudly, which is the intended signal."""
 
+from __future__ import annotations
+
+from typing import Any
+
 from django.test import TestCase
 from extras.models import CustomField, CustomFieldChoiceSet
 
 from netbox_guests.customfields import CHOICE_SETS, SPECS
 
 
-def _object_types(cf):
+def _object_types(cf: Any) -> Any:
     return cf.object_types if hasattr(cf, "object_types") else cf.content_types
 
 

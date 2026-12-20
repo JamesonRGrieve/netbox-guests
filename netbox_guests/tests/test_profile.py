@@ -7,6 +7,13 @@ intent that belongs to the other guest kind, the sandbox self-reference guard, a
 the parent VM / interface.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from dcim.models import Device
+
 from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Site
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -21,7 +28,7 @@ from netbox_guests.models import GuestInterfaceConfig, GuestProfile
 from .utils import make_vm
 
 
-def make_device(name):
+def make_device(name: str) -> Device:
     site, _ = Site.objects.get_or_create(name="House", slug="house")
     mfr, _ = Manufacturer.objects.get_or_create(name="Generic", slug="generic")
     dtype, _ = DeviceType.objects.get_or_create(manufacturer=mfr, model="PVE Node", slug="pve-node")

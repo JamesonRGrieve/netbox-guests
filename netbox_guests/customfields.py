@@ -25,13 +25,17 @@ Field/relation names target NetBox 4.6 (``object_types`` M2M, ``related_object_t
 ``makemigrations --check`` + a test run on an ephemeral instance.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 # (app_label, model) tuples for the content types the fields attach / relate to.
 _VM = ("virtualization", "virtualmachine")
 _VMINTERFACE = ("virtualization", "vminterface")
 _DEVICE = ("dcim", "device")
 
 # CustomFieldChoiceSet name -> [(value, label), ...]
-CHOICE_SETS = {
+CHOICE_SETS: dict[str, list[tuple[str, str]]] = {
     "guest-type": [("container", "Container (LXC)"), ("vm", "Virtual Machine (KVM)")],
     "pve-bios": [("seabios", "SeaBIOS"), ("ovmf", "OVMF (UEFI)")],
     "lxc-features": [
@@ -45,7 +49,7 @@ CHOICE_SETS = {
 
 # Each spec: name, label, type, objects[(app,model)], + optional choice_set / related_object /
 # description / required / weight / group_name. Types are NetBox CustomField type literals.
-SPECS = [
+SPECS: list[dict[str, Any]] = [
     # --- Guest identity / placement (on the VM) ---
     {
         "name": "guest_type",
@@ -239,11 +243,11 @@ SPECS = [
 ]
 
 
-def _ct(apps, app_label, model):
+def _ct(apps: Any, app_label: str, model: str) -> Any:
     return apps.get_model("contenttypes", "ContentType").objects.get(app_label=app_label, model=model)
 
 
-def install(apps, schema_editor=None):
+def install(apps: Any, schema_editor: Any = None) -> None:
     """Idempotently create the choice sets + custom fields. Safe to re-run (get_or_create)."""
     del schema_editor
     CustomField = apps.get_model("extras", "CustomField")
@@ -276,7 +280,7 @@ def install(apps, schema_editor=None):
         getattr(cf, m2m).set(ct_ids)
 
 
-def uninstall(apps, schema_editor=None):
+def uninstall(apps: Any, schema_editor: Any = None) -> None:
     """Reverse of :func:`install` -- remove the custom fields + choice sets this plugin owns."""
     del schema_editor
     CustomField = apps.get_model("extras", "CustomField")
