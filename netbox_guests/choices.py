@@ -7,6 +7,11 @@ flags. The guest kind, firmware and feature sets replace the ``guest-type`` / ``
 supersedes -- as real enumerations on real model fields, so an invalid value is a validation
 error rather than a string that only fails at converge time."""
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any, ClassVar
+
 from utilities.choices import ChoiceSet
 
 
@@ -21,7 +26,7 @@ class DeviceKindChoices(ChoiceSet):
     TTY = "tty"
     PCI = "pci"
     OTHER = "other"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (GPU, "GPU", "green"),
         (USB, "USB", "blue"),
         (TTY, "TTY / serial", "cyan"),
@@ -37,7 +42,7 @@ class GuestTypeChoices(ChoiceSet):
 
     CONTAINER = "container"
     VM = "vm"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (CONTAINER, "Container (LXC)", "cyan"),
         (VM, "Virtual Machine (KVM)", "blue"),
     )
@@ -49,7 +54,7 @@ class PveBiosChoices(ChoiceSet):
 
     SEABIOS = "seabios"
     OVMF = "ovmf"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (SEABIOS, "SeaBIOS", "gray"),
         (OVMF, "OVMF (UEFI)", "purple"),
     )
@@ -62,7 +67,7 @@ class BackupModeChoices(ChoiceSet):
     SNAPSHOT = "snapshot"
     SUSPEND = "suspend"
     STOP = "stop"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (SNAPSHOT, "Snapshot", "green"),
         (SUSPEND, "Suspend", "orange"),
         (STOP, "Stop", "red"),
@@ -78,7 +83,7 @@ class BackupChangeDetectionModeChoices(ChoiceSet):
     LEGACY = "legacy"
     DATA = "data"
     METADATA = "metadata"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (LEGACY, "Legacy", "gray"),
         (DATA, "Data", "blue"),
         (METADATA, "Metadata", "green"),
@@ -91,7 +96,7 @@ class BackupNotificationModeChoices(ChoiceSet):
     AUTO = "auto"
     LEGACY_SENDMAIL = "legacy-sendmail"
     NOTIFICATION_SYSTEM = "notification-system"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (AUTO, "Auto", "gray"),
         (LEGACY_SENDMAIL, "Legacy sendmail", "orange"),
         (NOTIFICATION_SYSTEM, "Notification system", "blue"),
@@ -103,7 +108,7 @@ class PveStorageTypeChoices(ChoiceSet):
     ``type`` of ``/storage``). Only what the pipeline realizes is listed."""
 
     PBS = "pbs"
-    CHOICES = ((PBS, "Proxmox Backup Server", "blue"),)
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = ((PBS, "Proxmox Backup Server", "blue"),)
 
 
 class LxcFeatureChoices(ChoiceSet):
@@ -116,7 +121,7 @@ class LxcFeatureChoices(ChoiceSet):
     FUSE = "fuse"
     MOUNT = "mount"
     MKNOD = "mknod"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (NESTING, "nesting", "green"),
         (KEYCTL, "keyctl", "blue"),
         (FUSE, "fuse", "cyan"),

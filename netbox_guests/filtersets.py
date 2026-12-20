@@ -112,7 +112,7 @@ class GuestProfileFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = GuestProfile
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "vmid",
             "pool",

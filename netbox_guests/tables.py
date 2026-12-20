@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import django_tables2 as tables
+from django.db.models import Model
 from netbox.tables import NetBoxTable, columns
 
 from .models import (
@@ -28,8 +29,8 @@ class GuestMountTable(NetBoxTable):
     tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestmount_list")
 
     class Meta(NetBoxTable.Meta):
-        model = GuestMount
-        fields: tuple[str, ...] = (
+        model: type[Model] = GuestMount
+        fields: Sequence[str] = (
             "pk",
             "id",
             "virtual_machine",
@@ -44,7 +45,7 @@ class GuestMountTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns: tuple[str, ...] = ("virtual_machine", "mp", "volume", "path", "read_only", "backup")
+        default_columns: Sequence[str] = ("virtual_machine", "mp", "volume", "path", "read_only", "backup")
 
 
 class GuestDeviceTable(NetBoxTable):
@@ -54,8 +55,8 @@ class GuestDeviceTable(NetBoxTable):
     tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestdevice_list")
 
     class Meta(NetBoxTable.Meta):
-        model = GuestDevice
-        fields: tuple[str, ...] = (
+        model: type[Model] = GuestDevice
+        fields: Sequence[str] = (
             "pk",
             "id",
             "virtual_machine",
@@ -71,7 +72,7 @@ class GuestDeviceTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns: tuple[str, ...] = ("virtual_machine", "kind", "selector", "index", "cgroup_allow")
+        default_columns: Sequence[str] = ("virtual_machine", "kind", "selector", "index", "cgroup_allow")
 
 
 class GuestProfileTable(NetBoxTable):
@@ -92,8 +93,8 @@ class GuestProfileTable(NetBoxTable):
     features: columns.ArrayColumn = columns.ArrayColumn(empty_values=NO_ITEMS)
 
     class Meta(NetBoxTable.Meta):
-        model = GuestProfile
-        fields = (
+        model: type[Model] = GuestProfile
+        fields: Sequence[str] = (
             "pk",
             "id",
             "virtual_machine",
@@ -129,7 +130,7 @@ class GuestProfileTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns: tuple[str, ...] = (
+        default_columns: Sequence[str] = (
             "virtual_machine",
             "guest_type",
             "vmid",
@@ -154,8 +155,8 @@ class BackupJobTable(NetBoxTable):
     tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:backupjob_list")
 
     class Meta(NetBoxTable.Meta):
-        model = BackupJob
-        fields = (
+        model: type[Model] = BackupJob
+        fields: Sequence[str] = (
             "pk",
             "id",
             "node",
@@ -174,7 +175,7 @@ class BackupJobTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns: tuple[str, ...] = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
+        default_columns: Sequence[str] = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
 
     def render_vmids(self, value: Iterable[Any]) -> str:
         return ", ".join(str(v) for v in value) or "—"
@@ -189,8 +190,8 @@ class PveStorageTable(NetBoxTable):
     tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:pvestorage_list")
 
     class Meta(NetBoxTable.Meta):
-        model = PveStorage
-        fields = (
+        model: type[Model] = PveStorage
+        fields: Sequence[str] = (
             "pk",
             "id",
             "node",
@@ -209,7 +210,7 @@ class PveStorageTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns: tuple[str, ...] = ("node", "storage_id", "type", "server", "datastore", "enabled")
+        default_columns: Sequence[str] = ("node", "storage_id", "type", "server", "datastore", "enabled")
 
 
 class GuestInterfaceConfigTable(NetBoxTable):
@@ -217,6 +218,6 @@ class GuestInterfaceConfigTable(NetBoxTable):
     tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestinterfaceconfig_list")
 
     class Meta(NetBoxTable.Meta):
-        model = GuestInterfaceConfig
-        fields: tuple[str, ...] = ("pk", "id", "interface", "bridge", "gateway", "tags", "created", "last_updated")
-        default_columns: tuple[str, ...] = ("interface", "bridge", "gateway")
+        model: type[Model] = GuestInterfaceConfig
+        fields: Sequence[str] = ("pk", "id", "interface", "bridge", "gateway", "tags", "created", "last_updated")
+        default_columns: Sequence[str] = ("interface", "bridge", "gateway")

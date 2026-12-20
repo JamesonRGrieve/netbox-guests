@@ -28,17 +28,14 @@ class _PluginAPI:
     view_namespace = "plugins-api:netbox_guests"
 
 
-_CRUD = (
+class GuestMountAPITest(
     _PluginAPI,
     APIViewTestCases.GetObjectViewTestCase,
     APIViewTestCases.ListObjectsViewTestCase,
     APIViewTestCases.CreateObjectViewTestCase,
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
-)
-
-
-class GuestMountAPITest(*_CRUD):
+):
     model = GuestMount
     brief_fields: ClassVar[Any] = ["display", "id", "mp", "path", "url", "virtual_machine"]
     bulk_update_data: ClassVar[Any] = {"read_only": True}
@@ -75,7 +72,14 @@ class GuestMountAPITest(*_CRUD):
         ]
 
 
-class GuestDeviceAPITest(*_CRUD):
+class GuestDeviceAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
     model = GuestDevice
     brief_fields: ClassVar[Any] = ["display", "id", "index", "kind", "selector", "url", "virtual_machine"]
     bulk_update_data: ClassVar[Any] = {"mode": "0660"}
@@ -115,7 +119,14 @@ class GuestDeviceAPITest(*_CRUD):
         ]
 
 
-class GuestProfileAPITest(*_CRUD):
+class GuestProfileAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
     model = GuestProfile
     brief_fields: ClassVar[Any] = ["display", "guest_type", "id", "url", "virtual_machine", "vmid"]
     bulk_update_data: ClassVar[Any] = {"onboot": True}
@@ -178,7 +189,14 @@ class GuestProfileAPITest(*_CRUD):
         self.assertEqual([r["vmid"] for r in response.data["results"]], [9001])
 
 
-class BackupJobAPITest(*_CRUD):
+class BackupJobAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
     model = BackupJob
     brief_fields: ClassVar[list[str]] = ["display", "id", "job_id", "node", "url"]
     bulk_update_data: ClassVar[dict[str, bool]] = {"enabled": False}
@@ -225,7 +243,14 @@ class BackupJobAPITest(*_CRUD):
         self.assertEqual(self.client.get(url, **self.header).data["vmids"], [4242])
 
 
-class PveStorageAPITest(*_CRUD):
+class PveStorageAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
     model = PveStorage
     brief_fields: ClassVar[list[str]] = ["display", "id", "node", "storage_id", "url"]
     bulk_update_data: ClassVar[dict[str, bool]] = {"enabled": False}
@@ -283,7 +308,14 @@ class PveStorageAPITest(*_CRUD):
         self.assertIn("fingerprint", r.data)
 
 
-class GuestInterfaceConfigAPITest(*_CRUD):
+class GuestInterfaceConfigAPITest(
+    _PluginAPI,
+    APIViewTestCases.GetObjectViewTestCase,
+    APIViewTestCases.ListObjectsViewTestCase,
+    APIViewTestCases.CreateObjectViewTestCase,
+    APIViewTestCases.UpdateObjectViewTestCase,
+    APIViewTestCases.DeleteObjectViewTestCase,
+):
     model = GuestInterfaceConfig
     brief_fields: ClassVar[Any] = ["bridge", "display", "gateway", "id", "interface", "url"]
     bulk_update_data: ClassVar[Any] = {"bridge": "vmbr9"}

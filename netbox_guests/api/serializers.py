@@ -33,7 +33,7 @@ class GuestMountSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestMount
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -59,7 +59,7 @@ class GuestDeviceSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestDevice
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -83,7 +83,7 @@ class GuestDeviceSerializer(NetBoxModelSerializer):
 class BackupJobSerializer(NetBoxModelSerializer):
     url: Any = _detail_url("backupjob")
     node: DeviceSerializer = DeviceSerializer(nested=True)
-    vmids = serializers.ListField(
+    vmids: serializers.Field[Any, Any, Any, Any] = serializers.ListField(
         child=serializers.IntegerField(),
         read_only=True,
         help_text="Derived: the VMIDs of the guest profiles pointing at this job, ascending.",
@@ -91,7 +91,7 @@ class BackupJobSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = BackupJob
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -122,7 +122,7 @@ class PveStorageSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = PveStorage
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -155,7 +155,7 @@ class GuestProfileSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = GuestProfile
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
