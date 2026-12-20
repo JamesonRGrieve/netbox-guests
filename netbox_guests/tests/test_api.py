@@ -2,6 +2,8 @@
 """REST API CRUD tests (real DB + real API client, no mocks). Composes the explicit CRUD mixins
 (no GraphQL type shipped). The (vm, mp) unique constraint means each row needs a distinct mp."""
 
+from __future__ import annotations
+
 from typing import Any, ClassVar
 
 from django.db.models import Model
@@ -26,7 +28,7 @@ class _PluginAPI:
     """Plugin API views live under the `plugins-api:` namespace. A plain mixin, not a TestCase,
     so the runner never collects it as a model-less test class."""
 
-    view_namespace = "plugins-api:netbox_guests"
+    view_namespace: ClassVar[str] = "plugins-api:netbox_guests"
 
 
 class GuestMountAPITest(
