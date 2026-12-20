@@ -9,10 +9,7 @@ the parent VM / interface.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from dcim.models import Device
+from typing import Any, cast
 
 from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Site
 from django.core.exceptions import ValidationError
@@ -240,7 +237,7 @@ class GuestProfileModelTest(TestCase):
         p = GuestProfile(virtual_machine=self.vm, guest_type=GuestTypeChoices.CONTAINER, sandbox_of=prod)
         p.full_clean()
         p.save()
-        self.assertEqual(prod.sandbox_guests.count(), 1)
+        self.assertEqual(cast(Any, prod).sandbox_guests.count(), 1)
 
     def test_sandbox_source_delete_nulls_the_link(self):
         prod = make_vm("prod-thing")

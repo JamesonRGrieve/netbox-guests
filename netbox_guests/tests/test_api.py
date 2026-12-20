@@ -211,6 +211,7 @@ class BackupJobAPITest(*_CRUD):
     def test_vmids_is_derived_and_read_only(self):
         self.add_permissions("netbox_guests.view_backupjob", "netbox_guests.change_backupjob")
         job = BackupJob.objects.first()
+        assert job is not None
         GuestProfile.objects.create(
             virtual_machine=make_vm("api-bj-ct"),
             guest_type="container",
