@@ -20,7 +20,7 @@ Secrets are never stored: only an OpenBao path and ``has_*`` existence flags.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
@@ -52,18 +52,22 @@ class GuestMount(NetBoxModel):
     host directory. Repeating per guest, so it is a child row rather than a custom field. The
     host-side existence of the backing volume/dir is owned by Ansible/host bootstrap, not here."""
 
-    virtual_machine = models.ForeignKey(
+    virtual_machine: models.ForeignKey[Any] = models.ForeignKey(
         "virtualization.VirtualMachine", on_delete=models.CASCADE, related_name="guest_mounts"
     )
-    mp = models.PositiveSmallIntegerField(help_text="Mount index N in the PVE mpN key.")
-    volume = models.CharField(
+    mp: models.PositiveSmallIntegerField[int] = models.PositiveSmallIntegerField(
+        help_text="Mount index N in the PVE mpN key."
+    )
+    volume: models.CharField[str] = models.CharField(
         max_length=255,
         help_text="PVE volume or host path (e.g. 'local-zfs:subvol-…' or '/host/dir').",
     )
-    path = models.CharField(max_length=255, help_text="In-guest mount path (the mp= target).")
-    read_only = models.BooleanField(default=False, help_text="Mount read-only (ro=1).")
-    backup = models.BooleanField(default=False, help_text="Include in vzdump backups (backup=1).")
-    size_gib = models.PositiveIntegerField(
+    path: models.CharField[str] = models.CharField(max_length=255, help_text="In-guest mount path (the mp= target).")
+    read_only: models.BooleanField[bool] = models.BooleanField(default=False, help_text="Mount read-only (ro=1).")
+    backup: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="Include in vzdump backups (backup=1)."
+    )
+    size_gib: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True,
         blank=True,
         help_text=(
@@ -71,7 +75,7 @@ class GuestMount(NetBoxModel):
             "its volid (volume 'storage:subvol-<vmid>-disk-N'). Empty for a host bind path."
         ),
     )
-    moved_from_path = models.CharField(
+    moved_from_path: models.CharField[str] = models.CharField(
         max_length=255,
         blank=True,
         default="",
@@ -85,7 +89,7 @@ class GuestMount(NetBoxModel):
     class Meta:
         ordering: ClassVar[list[str]] = ["virtual_machine", "mp"]
         verbose_name = "Guest Mount"
-        constraints = (
+        constraints: tuple[models.UniqueConstraint, ...] = (
             models.UniqueConstraint(
                 fields=["virtual_machine", "mp"],
                 name="netbox_guests_guestmount_unique_vm_mp",
@@ -111,45 +115,47 @@ class GuestDevice(NetBoxModel):
     ``cgroup_allow`` / ``mount_entry`` fields carry the exact raw-LXC lines for the fallback path
     when a native ``devN`` param cannot express the passthrough."""
 
-    virtual_machine = models.ForeignKey(
+    virtual_machine: models.ForeignKey[Any] = models.ForeignKey(
         "virtualization.VirtualMachine", on_delete=models.CASCADE, related_name="devices"
     )
-    kind = models.CharField(
+    kind: models.CharField[str] = models.CharField(
         max_length=16,
         choices=DeviceKindChoices,
         help_text="Device class: gpu / usb / tty / pci / other.",
     )
-    selector = models.CharField(
+    selector: models.CharField[str] = models.CharField(
         max_length=255,
         help_text=(
             "Host device selector: PCI addr (0000:07:00.0), USB vendor:product (2341:0043) or "
             "bus path (1-1.2), or a /dev/… / /dev/disk/by-id/… path."
         ),
     )
-    index = models.PositiveSmallIntegerField(
+    index: models.PositiveSmallIntegerField[int] = models.PositiveSmallIntegerField(
         default=0,
         help_text="Ordering index (dev0/dev1…); distinguishes multiple GPUs on one guest.",
     )
-    cgroup_allow = models.CharField(
+    cgroup_allow: models.CharField[str] = models.CharField(
         max_length=255,
         blank=True,
         help_text="Raw-mode lxc.cgroup2.devices.allow value (e.g. 'c 195:* rwm' for nvidia).",
     )
-    mount_entry = models.CharField(
+    mount_entry: models.CharField[str] = models.CharField(
         max_length=255,
         blank=True,
         help_text="Raw-mode lxc.mount.entry line for the device node.",
     )
-    mode = models.CharField(max_length=16, blank=True, help_text="Optional device node permission bits (e.g. 0660).")
-    gid = models.PositiveIntegerField(
+    mode: models.CharField[str] = models.CharField(
+        max_length=16, blank=True, help_text="Optional device node permission bits (e.g. 0660)."
+    )
+    gid: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True, blank=True, help_text="Optional group id owning the in-guest device node."
     )
-    description = models.CharField(max_length=255, blank=True)
+    description: models.CharField[str] = models.CharField(max_length=255, blank=True)
 
     class Meta:
         ordering: ClassVar[list[str]] = ["virtual_machine", "kind", "index", "selector"]
         verbose_name = "Guest Device"
-        constraints = (
+        constraints: tuple[models.UniqueConstraint, ...] = (
             models.UniqueConstraint(
                 fields=["virtual_machine", "kind", "selector", "index"],
                 name="netbox_guests_guestdevice_unique_vm_kind_selector_index",
@@ -175,44 +181,46 @@ class BackupJob(NetBoxModel):
     guest, and a list typed by hand can never drift from the guests that exist. ``node`` scopes the
     job: each PVE host is its own cluster, so a job only ever backs up that node's guests."""
 
-    node = models.ForeignKey(
+    node: models.ForeignKey[Any] = models.ForeignKey(
         "dcim.Device",
         on_delete=models.PROTECT,
         related_name="backup_jobs",
         help_text="PVE node (its own cluster) the job runs on.",
     )
-    job_id = models.CharField(
+    job_id: models.CharField[str] = models.CharField(
         max_length=64,
         help_text="PVE job id (the /cluster/backup/<id> key), e.g. backup-2db1d3a9-96c6.",
     )
-    storage = models.CharField(max_length=255, help_text="PVE storage the backups are written to.")
-    schedule = models.CharField(
+    storage: models.CharField[str] = models.CharField(
+        max_length=255, help_text="PVE storage the backups are written to."
+    )
+    schedule: models.CharField[str] = models.CharField(
         max_length=128,
         help_text="systemd calendar event in the node's local time (e.g. 21:00).",
     )
-    mode = models.CharField(
+    mode: models.CharField[str] = models.CharField(
         max_length=16,
         choices=BackupModeChoices,
         default=BackupModeChoices.SNAPSHOT,
         help_text="vzdump mode.",
     )
-    enabled = models.BooleanField(default=True, help_text="Whether the schedule runs.")
-    notes_template = models.CharField(
+    enabled: models.BooleanField[bool] = models.BooleanField(default=True, help_text="Whether the schedule runs.")
+    notes_template: models.CharField[str] = models.CharField(
         max_length=1024,
         blank=True,
         help_text="Template for each backup's notes (e.g. {{guestname}}). Never include a secret.",
     )
-    repeat_missed = models.BooleanField(
+    repeat_missed: models.BooleanField[bool] = models.BooleanField(
         default=False,
         help_text="Run a missed schedule as soon as the node is back.",
     )
-    notification_mode = models.CharField(
+    notification_mode: models.CharField[str] = models.CharField(
         max_length=32,
         choices=BackupNotificationModeChoices,
         default=BackupNotificationModeChoices.AUTO,
         help_text="How PVE reports the outcome.",
     )
-    pbs_change_detection_mode = models.CharField(
+    pbs_change_detection_mode: models.CharField[str] = models.CharField(
         max_length=16,
         choices=BackupChangeDetectionModeChoices,
         blank=True,
@@ -221,12 +229,12 @@ class BackupJob(NetBoxModel):
         help_text="How container backups to PBS find changed files; blank keeps PVE's default (legacy). "
         "metadata reuses unchanged files from the previous snapshot.",
     )
-    description = models.CharField(max_length=255, blank=True)
+    description: models.CharField[str] = models.CharField(max_length=255, blank=True)
 
     class Meta:
-        ordering = ("node", "job_id")
+        ordering: tuple[str, ...] = ("node", "job_id")
         verbose_name = "Backup Job"
-        constraints = (
+        constraints: tuple[models.UniqueConstraint, ...] = (
             models.UniqueConstraint(
                 fields=("node", "job_id"),
                 name="netbox_guests_backupjob_unique_node_job_id",
@@ -258,36 +266,40 @@ class PveStorage(NetBoxModel):
     certificate's public SHA-256 fingerprint, recorded after the server is built and updated if
     its certificate is ever regenerated."""
 
-    node = models.ForeignKey(
+    node: models.ForeignKey[Any] = models.ForeignKey(
         "dcim.Device",
         on_delete=models.PROTECT,
         related_name="pve_storages",
         help_text="PVE node (its own cluster) the storage is defined on.",
     )
-    storage_id = models.CharField(
+    storage_id: models.CharField[str] = models.CharField(
         max_length=64,
         help_text="PVE storage id (the /storage/<id> key), e.g. pbs.",
     )
-    type = models.CharField(
+    type: models.CharField[str] = models.CharField(
         max_length=16,
         choices=PveStorageTypeChoices,
         default=PveStorageTypeChoices.PBS,
         help_text="PVE storage backend.",
     )
-    server = models.ForeignKey(
+    server: models.ForeignKey[Any] = models.ForeignKey(
         "ipam.IPAddress",
         on_delete=models.PROTECT,
         related_name="pve_storages",
         help_text="Address of the storage server.",
     )
-    port = models.PositiveIntegerField(default=8007, help_text="Storage server API port.")
-    datastore = models.CharField(max_length=64, help_text="PBS datastore name.")
-    username = models.CharField(max_length=128, help_text="PBS user PVE logs in as, e.g. pve@pbs.")
-    bao_secret_path = models.CharField(
+    port: models.PositiveIntegerField[int] = models.PositiveIntegerField(
+        default=8007, help_text="Storage server API port."
+    )
+    datastore: models.CharField[str] = models.CharField(max_length=64, help_text="PBS datastore name.")
+    username: models.CharField[str] = models.CharField(
+        max_length=128, help_text="PBS user PVE logs in as, e.g. pve@pbs."
+    )
+    bao_secret_path: models.CharField[str] = models.CharField(
         max_length=255,
         help_text="OpenBao KV path holding the user's password (key `password`). Never the value.",
     )
-    fingerprint = models.CharField(
+    fingerprint: models.CharField[str] = models.CharField(
         max_length=95,
         blank=True,
         validators=[
@@ -298,14 +310,14 @@ class PveStorage(NetBoxModel):
         ],
         help_text="PBS certificate SHA-256 fingerprint (aa:bb:…, 32 octets). Blank until the server exists.",
     )
-    content = models.CharField(max_length=64, default="backup", help_text="PVE content types.")
-    enabled = models.BooleanField(default=True, help_text="Whether PVE uses the storage.")
-    description = models.CharField(max_length=255, blank=True)
+    content: models.CharField[str] = models.CharField(max_length=64, default="backup", help_text="PVE content types.")
+    enabled: models.BooleanField[bool] = models.BooleanField(default=True, help_text="Whether PVE uses the storage.")
+    description: models.CharField[str] = models.CharField(max_length=255, blank=True)
 
     class Meta:
-        ordering = ("node", "storage_id")
+        ordering: tuple[str, ...] = ("node", "storage_id")
         verbose_name = "PVE Storage"
-        constraints = (
+        constraints: tuple[models.UniqueConstraint, ...] = (
             models.UniqueConstraint(
                 fields=("node", "storage_id"),
                 name="netbox_guests_pvestorage_unique_node_storage_id",
@@ -336,22 +348,22 @@ class GuestProfile(NetBoxModel):
     ``has_*`` booleans only record that a secret exists, so a consumer knows to read it without
     NetBox ever holding one."""
 
-    virtual_machine = models.OneToOneField(
+    virtual_machine: models.OneToOneField[Any] = models.OneToOneField(
         "virtualization.VirtualMachine", on_delete=models.CASCADE, related_name="guest_profile"
     )
-    guest_type = models.CharField(
+    guest_type: models.CharField[str] = models.CharField(
         max_length=16,
         choices=GuestTypeChoices,
         help_text="LXC container or KVM virtual machine. Decides which fields below apply.",
     )
 
     # --- placement ---
-    vmid = models.PositiveIntegerField(
+    vmid: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True,
         blank=True,
         help_text="Explicit Proxmox VMID. Unique fleet-wide; replaces the vlan*1000+octet formula.",
     )
-    node = models.ForeignKey(
+    node: models.ForeignKey[Any | None] = models.ForeignKey(
         "dcim.Device",
         on_delete=models.PROTECT,
         null=True,
@@ -359,25 +371,31 @@ class GuestProfile(NetBoxModel):
         related_name="hosted_guests",
         help_text="PVE node the guest runs on. A real FK, so the node cannot be deleted out from under its guests.",
     )
-    pool = models.CharField(max_length=128, blank=True, help_text="PVE resource pool.")
-    storage = models.CharField(max_length=255, blank=True, help_text="PVE storage backing the rootfs / disk.")
-    onboot = models.BooleanField(default=False, help_text="Start the guest when the node boots.")
-    start = models.BooleanField(default=False, help_text="Start the guest immediately on creation.")
+    pool: models.CharField[str] = models.CharField(max_length=128, blank=True, help_text="PVE resource pool.")
+    storage: models.CharField[str] = models.CharField(
+        max_length=255, blank=True, help_text="PVE storage backing the rootfs / disk."
+    )
+    onboot: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="Start the guest when the node boots."
+    )
+    start: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="Start the guest immediately on creation."
+    )
     # db_default keeps the column insertable by code that predates it, so rolling the plugin
     # back to v0.2.0 over a migrated database needs no restore.
-    protection = models.BooleanField(
+    protection: models.BooleanField[bool] = models.BooleanField(
         default=False,
         db_default=False,
         help_text="PVE protection flag: the guest and its disks cannot be removed until it is "
         "cleared. Set on control-plane guests.",
     )
-    manage_journald = models.BooleanField(
+    manage_journald: models.BooleanField[bool] = models.BooleanField(
         default=False,
         db_default=False,
         help_text="The pipeline manages this guest's journald drop-in. Off by default: only guests "
         "flagged here get one.",
     )
-    sandbox_of = models.ForeignKey(
+    sandbox_of: models.ForeignKey[Any | None] = models.ForeignKey(
         "virtualization.VirtualMachine",
         on_delete=models.SET_NULL,
         null=True,
@@ -385,7 +403,7 @@ class GuestProfile(NetBoxModel):
         related_name="sandbox_guests",
         help_text="The production guest this one is a sandbox copy of. Set only on sandbox guests.",
     )
-    backup_job = models.ForeignKey(
+    backup_job: models.ForeignKey[Any | None] = models.ForeignKey(
         "netbox_guests.BackupJob",
         on_delete=models.PROTECT,
         null=True,
@@ -394,14 +412,14 @@ class GuestProfile(NetBoxModel):
         help_text="The scheduled backup job on this guest's node that backs it up. PROTECT: a job "
         "is only deleted once no guest relies on it.",
     )
-    description_template = models.TextField(
+    description_template: models.TextField[str] = models.TextField(
         blank=True,
         help_text="Template rendered into the PVE guest description. Never include a secret; "
         "the description is visible to anyone with PVE read access.",
     )
 
     # --- scheduling priority (both kinds) ---
-    cpu_units = models.PositiveIntegerField(
+    cpu_units: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True,
         blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(262144)],
@@ -410,55 +428,71 @@ class GuestProfile(NetBoxModel):
     )
 
     # --- credentials: references and existence only, never values ---
-    bao_secret_path = models.CharField(
+    bao_secret_path: models.CharField[str] = models.CharField(
         max_length=255,
         blank=True,
         help_text="OpenBao KV path holding this guest's credentials. A reference, never a secret.",
     )
-    has_admin_password = models.BooleanField(default=False, help_text="OpenBao holds an admin password for this guest.")
-    has_admin_token = models.BooleanField(default=False, help_text="OpenBao holds an admin API token for this guest.")
-    has_db_password = models.BooleanField(default=False, help_text="OpenBao holds a database password for this guest.")
-    has_secret_key = models.BooleanField(
+    has_admin_password: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="OpenBao holds an admin password for this guest."
+    )
+    has_admin_token: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="OpenBao holds an admin API token for this guest."
+    )
+    has_db_password: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="OpenBao holds a database password for this guest."
+    )
+    has_secret_key: models.BooleanField[bool] = models.BooleanField(
         default=False, help_text="OpenBao holds an application secret key for this guest."
     )
 
     # --- LXC (guest_type=container) ---
-    swap = models.PositiveIntegerField(null=True, blank=True, help_text="LXC swap size in MiB.")
-    unprivileged = models.BooleanField(
+    swap: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="LXC swap size in MiB."
+    )
+    unprivileged: models.BooleanField[bool] = models.BooleanField(
         default=True, help_text="Run as an unprivileged container. Privileged is opt-out."
     )
-    features = ArrayField(
+    features: ArrayField[list[str]] = ArrayField(
         models.CharField(max_length=32, choices=LxcFeatureChoices),
         default=list,
         blank=True,
         help_text="LXC feature flags granted to this container (PVE features=).",
     )
-    ostemplate = models.CharField(
+    ostemplate: models.CharField[str] = models.CharField(
         max_length=255, blank=True, help_text="LXC ostemplate volume id the guest is built from."
     )
 
     # --- KVM (guest_type=vm) ---
-    template = models.CharField(max_length=255, blank=True, help_text="Template the guest is cloned from.")
-    image = models.CharField(max_length=255, blank=True, help_text="Disk image / import source.")
-    iso = models.CharField(max_length=255, blank=True, help_text="ISO mounted as a cdrom.")
-    bios = models.CharField(max_length=16, choices=PveBiosChoices, blank=True, help_text="KVM firmware.")
-    cpu_type = models.CharField(max_length=64, blank=True, help_text="KVM CPU type (e.g. host).")
-    sockets = models.PositiveSmallIntegerField(
+    template: models.CharField[str] = models.CharField(
+        max_length=255, blank=True, help_text="Template the guest is cloned from."
+    )
+    image: models.CharField[str] = models.CharField(max_length=255, blank=True, help_text="Disk image / import source.")
+    iso: models.CharField[str] = models.CharField(max_length=255, blank=True, help_text="ISO mounted as a cdrom.")
+    bios: models.CharField[str] = models.CharField(
+        max_length=16, choices=PveBiosChoices, blank=True, help_text="KVM firmware."
+    )
+    cpu_type: models.CharField[str] = models.CharField(max_length=64, blank=True, help_text="KVM CPU type (e.g. host).")
+    sockets: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         help_text="CPU sockets. vcpus on the VM is the total; this is how they are split.",
     )
-    numa = models.BooleanField(default=False, help_text="Expose a NUMA topology to the guest.")
-    agent = models.BooleanField(default=False, help_text="Enable the qemu-guest-agent.")
-    cloud_init = models.BooleanField(default=False, help_text="Provision the guest via cloud-init.")
-    balloon = models.PositiveIntegerField(
+    numa: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="Expose a NUMA topology to the guest."
+    )
+    agent: models.BooleanField[bool] = models.BooleanField(default=False, help_text="Enable the qemu-guest-agent.")
+    cloud_init: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text="Provision the guest via cloud-init."
+    )
+    balloon: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True,
         blank=True,
         help_text="KVM balloon target in MiB: the least memory the host may squeeze the guest to "
         "under memory pressure. Below the VM's memory enables auto-ballooning; 0 "
         "disables the balloon device. Blank leaves PVE's default (balloon = memory).",
     )
-    memory_shares = models.PositiveIntegerField(
+    memory_shares: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True,
         blank=True,
         validators=[MaxValueValidator(50000)],
@@ -469,7 +503,7 @@ class GuestProfile(NetBoxModel):
     class Meta:
         ordering: ClassVar[list[str]] = ["virtual_machine"]
         verbose_name = "Guest Profile"
-        constraints = (
+        constraints: tuple[models.UniqueConstraint, ...] = (
             models.UniqueConstraint(
                 fields=["vmid"],
                 name="netbox_guests_guestprofile_unique_vmid",
@@ -547,11 +581,13 @@ class GuestInterfaceConfig(NetBoxModel):
     is ``VMInterface.mac_address``. The gateway is here rather than derived because the
     lowest-usable-address assumption is wrong for routable space."""
 
-    interface = models.OneToOneField(
+    interface: models.OneToOneField[Any] = models.OneToOneField(
         "virtualization.VMInterface", on_delete=models.CASCADE, related_name="guest_config"
     )
-    bridge = models.CharField(max_length=64, blank=True, help_text="PVE host bridge this NIC attaches to (e.g. vmbr0).")
-    gateway = models.GenericIPAddressField(
+    bridge: models.CharField[str] = models.CharField(
+        max_length=64, blank=True, help_text="PVE host bridge this NIC attaches to (e.g. vmbr0)."
+    )
+    gateway: models.GenericIPAddressField[str | None] = models.GenericIPAddressField(
         null=True,
         blank=True,
         help_text="Explicit default gateway for this NIC. Set it: the lowest-usable-address "

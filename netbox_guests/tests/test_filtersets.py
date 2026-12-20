@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from dcim.models import Device
 from django.db.models import QuerySet
 from django.test import TestCase
 from ipam.models import IPAddress
-from virtualization.models import VMInterface
+from virtualization.models import VirtualMachine, VMInterface
 
 from netbox_guests.filtersets import (
     BackupJobFilterSet,
@@ -31,10 +32,12 @@ from .utils import make_vm
 
 
 class GuestMountFilterSetTest(TestCase):
+    vm2: VirtualMachine
+    vm1: VirtualMachine
     queryset = GuestMount.objects.all()
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm1 = make_vm("fvm1")
         cls.vm2 = make_vm("fvm2", cluster_name="backup")
         GuestMount.objects.create(virtual_machine=cls.vm1, mp=0, volume="local:0", path="/data")
@@ -44,28 +47,30 @@ class GuestMountFilterSetTest(TestCase):
     def _f(self, params: dict[str, Any]) -> QuerySet[Any]:
         return GuestMountFilterSet(params, self.queryset).qs
 
-    def test_virtual_machine_id(self):
+    def test_virtual_machine_id(self) -> None:
         self.assertEqual(self._f({"virtual_machine_id": [self.vm1.pk]}).count(), 2)
 
-    def test_virtual_machine_name(self):
+    def test_virtual_machine_name(self) -> None:
         self.assertEqual(self._f({"virtual_machine": ["fvm2"]}).count(), 1)
 
-    def test_read_only(self):
+    def test_read_only(self) -> None:
         self.assertEqual(self._f({"read_only": True}).count(), 1)
 
-    def test_mp(self):
+    def test_mp(self) -> None:
         # query-param values arrive as strings; int 0 is falsy and skips the filter
         self.assertEqual(self._f({"mp": "0"}).count(), 2)
 
-    def test_search_volume(self):
+    def test_search_volume(self) -> None:
         self.assertEqual(self._f({"q": "nfs"}).count(), 1)
 
 
 class GuestDeviceFilterSetTest(TestCase):
+    vm2: VirtualMachine
+    vm1: VirtualMachine
     queryset = GuestDevice.objects.all()
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm1 = make_vm("dfvm1")
         cls.vm2 = make_vm("dfvm2", cluster_name="backup")
         GuestDevice.objects.create(
@@ -87,30 +92,35 @@ class GuestDeviceFilterSetTest(TestCase):
     def _f(self, params: dict[str, Any]) -> QuerySet[Any]:
         return GuestDeviceFilterSet(params, self.queryset).qs
 
-    def test_virtual_machine_id(self):
+    def test_virtual_machine_id(self) -> None:
         self.assertEqual(self._f({"virtual_machine_id": [self.vm1.pk]}).count(), 2)
 
-    def test_virtual_machine_name(self):
+    def test_virtual_machine_name(self) -> None:
         self.assertEqual(self._f({"virtual_machine": ["dfvm2"]}).count(), 1)
 
-    def test_kind(self):
+    def test_kind(self) -> None:
         self.assertEqual(self._f({"kind": ["gpu"]}).count(), 2)
 
-    def test_selector(self):
+    def test_selector(self) -> None:
         self.assertEqual(self._f({"selector": ["2341:0043"]}).count(), 1)
 
-    def test_search_selector(self):
+    def test_search_selector(self) -> None:
         self.assertEqual(self._f({"q": "nvidia1"}).count(), 1)
 
-    def test_search_description(self):
+    def test_search_description(self) -> None:
         self.assertEqual(self._f({"q": "second gpu"}).count(), 1)
 
 
 class GuestProfileFilterSetTest(TestCase):
     """Filters the pipeline and the UI actually use: by guest, by node, by kind, by VMID."""
 
+    kvm: GuestProfile
+    ct: GuestProfile
+    job: BackupJob
+    node: Device
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         from .test_profile import make_device
 
         cls.node = make_device("filter-node")
@@ -144,52 +154,57 @@ class GuestProfileFilterSetTest(TestCase):
     def _f(self, params: dict[str, Any]) -> QuerySet[Any]:
         return GuestProfileFilterSet(params, queryset=GuestProfile.objects.all()).qs
 
-    def test_by_guest_type(self):
+    def test_by_guest_type(self) -> None:
         self.assertEqual(list(self._f({"guest_type": ["container"]})), [self.ct])
         self.assertEqual(list(self._f({"guest_type": ["vm"]})), [self.kvm])
 
-    def test_by_vmid(self):
+    def test_by_vmid(self) -> None:
         self.assertEqual(list(self._f({"vmid": [7002]})), [self.kvm])
 
-    def test_by_node_id_and_name(self):
+    def test_by_node_id_and_name(self) -> None:
         self.assertEqual(list(self._f({"node_id": [self.node.pk]})), [self.ct])
         self.assertEqual(list(self._f({"node": [self.node.name]})), [self.ct])
 
-    def test_by_virtual_machine_name(self):
+    def test_by_virtual_machine_name(self) -> None:
         self.assertEqual(list(self._f({"virtual_machine": ["f-kvm"]})), [self.kvm])
 
-    def test_by_onboot(self):
+    def test_by_onboot(self) -> None:
         self.assertEqual(list(self._f({"onboot": True})), [self.ct])
 
-    def test_by_priority(self):
+    def test_by_priority(self) -> None:
         # Query-string values, as the API receives them: a bare int 0 is dropped as empty by the
         # multi-value number field, the string "0" is not.
         self.assertEqual(list(self._f({"cpu_units": ["1"]})), [self.kvm])
         self.assertEqual(list(self._f({"memory_shares": ["0"]})), [self.kvm])
         self.assertEqual(list(self._f({"balloon": ["2048"]})), [self.kvm])
 
-    def test_by_manage_journald(self):
+    def test_by_manage_journald(self) -> None:
         GuestProfile.objects.filter(pk=self.kvm.pk).update(manage_journald=True)
         self.assertEqual(list(self._f({"manage_journald": True})), [self.kvm])
         self.assertEqual(list(self._f({"manage_journald": False})), [self.ct])
 
-    def test_by_protection(self):
+    def test_by_protection(self) -> None:
         self.assertEqual(list(self._f({"protection": True})), [self.ct])
         self.assertEqual(list(self._f({"protection": False})), [self.kvm])
 
-    def test_search_matches_guest_name_and_storage(self):
+    def test_search_matches_guest_name_and_storage(self) -> None:
         self.assertIn(self.ct, self._f({"q": "local-zfs"}))
         self.assertIn(self.kvm, self._f({"q": "f-kvm"}))
 
-    def test_by_backup_job_id(self):
+    def test_by_backup_job_id(self) -> None:
         self.assertEqual(list(self._f({"backup_job_id": [self.job.pk]})), [self.ct])
 
 
 class BackupJobFilterSetTest(TestCase):
     """Filters the hv/pve module uses to read one node's jobs, plus mode/enabled/search."""
 
+    b: BackupJob
+    a: BackupJob
+    backup: Device
+    core: Device
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         from .test_profile import make_device
 
         cls.core = make_device("bj-core")
@@ -213,20 +228,20 @@ class BackupJobFilterSetTest(TestCase):
     def _f(self, params: dict[str, Any]) -> QuerySet[Any]:
         return BackupJobFilterSet(params, queryset=BackupJob.objects.all()).qs
 
-    def test_by_node_id_and_name(self):
+    def test_by_node_id_and_name(self) -> None:
         self.assertEqual(list(self._f({"node_id": [self.core.pk]})), [self.a])
         self.assertEqual(list(self._f({"node": ["bj-backup"]})), [self.b])
 
-    def test_by_job_id(self):
+    def test_by_job_id(self) -> None:
         self.assertEqual(list(self._f({"job_id": ["backup-bbb"]})), [self.b])
 
-    def test_by_mode(self):
+    def test_by_mode(self) -> None:
         self.assertEqual(list(self._f({"mode": ["suspend"]})), [self.a])
 
-    def test_by_enabled(self):
+    def test_by_enabled(self) -> None:
         self.assertEqual(list(self._f({"enabled": False})), [self.b])
 
-    def test_search(self):
+    def test_search(self) -> None:
         self.assertEqual(list(self._f({"q": "aaa"})), [self.a])
         self.assertEqual(list(self._f({"q": "weekly"})), [self.b])
 
@@ -234,8 +249,15 @@ class BackupJobFilterSetTest(TestCase):
 class PveStorageFilterSetTest(TestCase):
     """Filters the hv/pve module uses to read one node's storages, plus server/enabled/search."""
 
+    b: PveStorage
+    a: PveStorage
+    ip2: IPAddress
+    ip1: IPAddress
+    core: Device
+    sandbox: Device
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         from .test_profile import make_device
 
         cls.sandbox = make_device("st-sandbox")
@@ -264,25 +286,31 @@ class PveStorageFilterSetTest(TestCase):
     def _f(self, params: dict[str, Any]) -> QuerySet[Any]:
         return PveStorageFilterSet(params, queryset=PveStorage.objects.all()).qs
 
-    def test_by_node_id_and_name(self):
+    def test_by_node_id_and_name(self) -> None:
         self.assertEqual(list(self._f({"node_id": [self.sandbox.pk]})), [self.a])
         self.assertEqual(list(self._f({"node": ["st-core"]})), [self.b])
 
-    def test_by_server_id(self):
+    def test_by_server_id(self) -> None:
         self.assertEqual(list(self._f({"server_id": [self.ip2.pk]})), [self.b])
 
-    def test_by_type_and_enabled(self):
+    def test_by_type_and_enabled(self) -> None:
         self.assertEqual(len(self._f({"type": ["pbs"]})), 2)
         self.assertEqual(list(self._f({"enabled": False})), [self.b])
 
-    def test_search(self):
+    def test_search(self) -> None:
         self.assertEqual(list(self._f({"q": "tank"})), [self.b])
         self.assertEqual(list(self._f({"q": "offsite"})), [self.b])
 
 
 class GuestInterfaceConfigFilterSetTest(TestCase):
+    c1: GuestInterfaceConfig
+    c0: GuestInterfaceConfig
+    if1: VMInterface
+    if0: VMInterface
+    vm: VirtualMachine
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.vm = make_vm("f-iface-vm")
         cls.if0 = VMInterface.objects.create(virtual_machine=cls.vm, name="eth0")
         cls.if1 = VMInterface.objects.create(virtual_machine=make_vm("f-iface-vm2"), name="eth0")
@@ -292,14 +320,14 @@ class GuestInterfaceConfigFilterSetTest(TestCase):
     def _f(self, params: dict[str, Any]) -> QuerySet[Any]:
         return GuestInterfaceConfigFilterSet(params, queryset=GuestInterfaceConfig.objects.all()).qs
 
-    def test_by_interface_id(self):
+    def test_by_interface_id(self) -> None:
         self.assertEqual(list(self._f({"interface_id": [self.if1.pk]})), [self.c1])
 
-    def test_by_virtual_machine_id(self):
+    def test_by_virtual_machine_id(self) -> None:
         self.assertEqual(list(self._f({"virtual_machine_id": [self.vm.pk]})), [self.c0])
 
-    def test_by_bridge(self):
+    def test_by_bridge(self) -> None:
         self.assertEqual(list(self._f({"bridge": ["vmbr77"]})), [self.c1])
 
-    def test_search_matches_bridge(self):
+    def test_search_matches_bridge(self) -> None:
         self.assertEqual(list(self._f({"q": "vmbr77"})), [self.c1])

@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from typing import Any
+
 from dcim.api.serializers import DeviceSerializer
 from ipam.api.serializers import IPAddressSerializer
 from netbox.api.serializers import NetBoxModelSerializer
@@ -24,8 +28,8 @@ def _detail_url(model_name: str) -> serializers.RelatedField | serializers.ManyR
 
 
 class GuestMountSerializer(NetBoxModelSerializer):
-    url = _detail_url("guestmount")
-    virtual_machine = VirtualMachineSerializer(nested=True)
+    url: Any = _detail_url("guestmount")
+    virtual_machine: VirtualMachineSerializer = VirtualMachineSerializer(nested=True)
 
     class Meta:
         model = GuestMount
@@ -46,12 +50,12 @@ class GuestMountSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "virtual_machine", "mp", "path")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "virtual_machine", "mp", "path")
 
 
 class GuestDeviceSerializer(NetBoxModelSerializer):
-    url = _detail_url("guestdevice")
-    virtual_machine = VirtualMachineSerializer(nested=True)
+    url: Any = _detail_url("guestdevice")
+    virtual_machine: VirtualMachineSerializer = VirtualMachineSerializer(nested=True)
 
     class Meta:
         model = GuestDevice
@@ -73,12 +77,12 @@ class GuestDeviceSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "virtual_machine", "kind", "selector", "index")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "virtual_machine", "kind", "selector", "index")
 
 
 class BackupJobSerializer(NetBoxModelSerializer):
-    url = _detail_url("backupjob")
-    node = DeviceSerializer(nested=True)
+    url: Any = _detail_url("backupjob")
+    node: DeviceSerializer = DeviceSerializer(nested=True)
     vmids = serializers.ListField(
         child=serializers.IntegerField(),
         read_only=True,
@@ -108,13 +112,13 @@ class BackupJobSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "node", "job_id")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "node", "job_id")
 
 
 class PveStorageSerializer(NetBoxModelSerializer):
-    url = _detail_url("pvestorage")
-    node = DeviceSerializer(nested=True)
-    server = IPAddressSerializer(nested=True)
+    url: Any = _detail_url("pvestorage")
+    node: DeviceSerializer = DeviceSerializer(nested=True)
+    server: IPAddressSerializer = IPAddressSerializer(nested=True)
 
     class Meta:
         model = PveStorage
@@ -139,15 +143,15 @@ class PveStorageSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "node", "storage_id")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "node", "storage_id")
 
 
 class GuestProfileSerializer(NetBoxModelSerializer):
-    url = _detail_url("guestprofile")
-    virtual_machine = VirtualMachineSerializer(nested=True)
-    node = DeviceSerializer(nested=True, required=False, allow_null=True)
-    sandbox_of = VirtualMachineSerializer(nested=True, required=False, allow_null=True)
-    backup_job = BackupJobSerializer(nested=True, required=False, allow_null=True)
+    url: Any = _detail_url("guestprofile")
+    virtual_machine: VirtualMachineSerializer = VirtualMachineSerializer(nested=True)
+    node: DeviceSerializer = DeviceSerializer(nested=True, required=False, allow_null=True)
+    sandbox_of: VirtualMachineSerializer = VirtualMachineSerializer(nested=True, required=False, allow_null=True)
+    backup_job: BackupJobSerializer = BackupJobSerializer(nested=True, required=False, allow_null=True)
 
     class Meta:
         model = GuestProfile
@@ -194,16 +198,16 @@ class GuestProfileSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "virtual_machine", "guest_type", "vmid")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "virtual_machine", "guest_type", "vmid")
 
 
 class GuestInterfaceConfigSerializer(NetBoxModelSerializer):
-    url = _detail_url("guestinterfaceconfig")
-    interface = VMInterfaceSerializer(nested=True)
+    url: Any = _detail_url("guestinterfaceconfig")
+    interface: VMInterfaceSerializer = VMInterfaceSerializer(nested=True)
 
     class Meta:
         model = GuestInterfaceConfig
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -215,4 +219,4 @@ class GuestInterfaceConfigSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "interface", "bridge", "gateway")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "interface", "bridge", "gateway")

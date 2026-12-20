@@ -44,7 +44,7 @@ class GuestMountAPITest(*_CRUD):
     bulk_update_data: ClassVar[Any] = {"read_only": True}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-vm")
         GuestMount.objects.bulk_create(
             [
@@ -81,7 +81,7 @@ class GuestDeviceAPITest(*_CRUD):
     bulk_update_data: ClassVar[Any] = {"mode": "0660"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-dev-vm")
         GuestDevice.objects.bulk_create(
             [
@@ -121,7 +121,7 @@ class GuestProfileAPITest(*_CRUD):
     bulk_update_data: ClassVar[Any] = {"onboot": True}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         node = make_device("api-node")
         for i, name in enumerate(("api-p1", "api-p2", "api-p3")):
             GuestProfile.objects.create(
@@ -157,7 +157,7 @@ class GuestProfileAPITest(*_CRUD):
             },
         ]
 
-    def test_patch_only_manage_journald(self):
+    def test_patch_only_manage_journald(self) -> None:
         # The pipeline's writes (card 393) PATCH this one key; nothing else on the row may move.
         self.add_permissions("netbox_guests.view_guestprofile", "netbox_guests.change_guestprofile")
         profile = GuestProfile.objects.get(vmid=9000)
@@ -171,7 +171,7 @@ class GuestProfileAPITest(*_CRUD):
         moved = {k for k in before if before[k] != after[k]} - {"manage_journald", "last_updated"}
         self.assertEqual(moved, set())
 
-    def test_filter_by_manage_journald(self):
+    def test_filter_by_manage_journald(self) -> None:
         self.add_permissions("netbox_guests.view_guestprofile")
         GuestProfile.objects.filter(vmid=9001).update(manage_journald=True)
         response = self.client.get(f"{self._get_list_url()}?manage_journald=true", **self.header)
@@ -184,7 +184,7 @@ class BackupJobAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, bool]] = {"enabled": False}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         node = make_device("api-backup-node")
         for i in range(3):
             BackupJob.objects.create(
@@ -208,7 +208,7 @@ class BackupJobAPITest(*_CRUD):
             {"node": node.pk, "job_id": "backup-new-3", "storage": "local", "schedule": "sun 02:00", "enabled": False},
         ]
 
-    def test_vmids_is_derived_and_read_only(self):
+    def test_vmids_is_derived_and_read_only(self) -> None:
         self.add_permissions("netbox_guests.view_backupjob", "netbox_guests.change_backupjob")
         job = BackupJob.objects.first()
         assert job is not None
@@ -231,7 +231,7 @@ class PveStorageAPITest(*_CRUD):
     bulk_update_data: ClassVar[dict[str, bool]] = {"enabled": False}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         node = make_device("api-storage-node")
         ip = IPAddress.objects.create(address="172.23.0.250/24")
         for i in range(3):
@@ -275,7 +275,7 @@ class PveStorageAPITest(*_CRUD):
             },
         ]
 
-    def test_bad_fingerprint_is_rejected(self):
+    def test_bad_fingerprint_is_rejected(self) -> None:
         self.add_permissions("netbox_guests.add_pvestorage")
         data = dict(self.create_data[0], storage_id="pbs-bad", fingerprint="ab:cd")
         r = self.client.post(self._get_list_url(), data, format="json", **self.header)
@@ -289,7 +289,7 @@ class GuestInterfaceConfigAPITest(*_CRUD):
     bulk_update_data: ClassVar[Any] = {"bridge": "vmbr9"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         vm = make_vm("api-iface-vm")
         for n in range(3):
             GuestInterfaceConfig.objects.create(

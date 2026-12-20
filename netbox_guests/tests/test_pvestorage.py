@@ -41,13 +41,17 @@ def make_storage(node: Device, server: IPAddress, storage_id: str = "pbs", **kwa
 
 
 class PveStorageModelTest(TestCase):
+    ip: IPAddress
+    core: Device
+    sandbox: Device
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.sandbox = make_device("sandbox")
         cls.core = make_device("core")
         cls.ip = IPAddress.objects.create(address="172.23.0.250/24")
 
-    def test_create_defaults_str_and_url(self):
+    def test_create_defaults_str_and_url(self) -> None:
         s = make_storage(self.sandbox, self.ip)
         self.assertEqual(str(s), "sandbox: pbs")
         self.assertIn("/plugins/guests/storages/", s.get_absolute_url())
@@ -57,25 +61,25 @@ class PveStorageModelTest(TestCase):
         self.assertTrue(s.enabled)
         self.assertEqual(s.fingerprint, "")
 
-    def test_storage_id_unique_per_node_not_fleet_wide(self):
+    def test_storage_id_unique_per_node_not_fleet_wide(self) -> None:
         make_storage(self.sandbox, self.ip)
         make_storage(self.core, self.ip)
         with self.assertRaises(IntegrityError), transaction.atomic():
             make_storage(self.sandbox, self.ip)
 
-    def test_node_cannot_be_deleted_under_its_storage(self):
+    def test_node_cannot_be_deleted_under_its_storage(self) -> None:
         node = make_device("doomed")
         make_storage(node, self.ip)
         with self.assertRaises(ProtectedError):
             node.delete()
 
-    def test_server_address_cannot_be_deleted_under_its_storage(self):
+    def test_server_address_cannot_be_deleted_under_its_storage(self) -> None:
         ip = IPAddress.objects.create(address="172.23.0.251/24")
         make_storage(self.sandbox, ip, storage_id="pbs2")
         with self.assertRaises(ProtectedError):
             ip.delete()
 
-    def test_fingerprint_must_be_32_hex_octets(self):
+    def test_fingerprint_must_be_32_hex_octets(self) -> None:
         for bad in ("ab:cd", FP + ":ef", FP.replace("ab", "zz", 1), FP.replace(":", "-")):
             s = PveStorage(
                 node=self.sandbox,
@@ -98,12 +102,12 @@ class PveStorageModelTest(TestCase):
             fingerprint=FP.upper(),
         ).full_clean()
 
-    def test_blank_fingerprint_is_valid_until_the_server_exists(self):
+    def test_blank_fingerprint_is_valid_until_the_server_exists(self) -> None:
         PveStorage(
             node=self.sandbox, storage_id="x", server=self.ip, datastore="pbs", username="pve@pbs", bao_secret_path="p"
         ).full_clean()
 
-    def test_type_choice_is_validated(self):
+    def test_type_choice_is_validated(self) -> None:
         s = PveStorage(
             node=self.sandbox,
             storage_id="x",

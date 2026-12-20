@@ -46,12 +46,15 @@ def make_profile(name: str, node: Device, vmid: int, job: BackupJob | None = Non
 
 
 class BackupJobModelTest(TestCase):
+    backup: Device
+    core: Device
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.core = make_device("core")
         cls.backup = make_device("backup")
 
-    def test_create_defaults_str_and_url(self):
+    def test_create_defaults_str_and_url(self) -> None:
         job = make_job(self.core)
         self.assertEqual(str(job), "core: backup-test")
         self.assertIn("/plugins/guests/backup-jobs/", job.get_absolute_url())
@@ -62,7 +65,7 @@ class BackupJobModelTest(TestCase):
         self.assertFalse(job.repeat_missed)
         self.assertEqual(job.vmids, [])
 
-    def test_vmids_are_derived_sorted_and_scoped_to_the_job(self):
+    def test_vmids_are_derived_sorted_and_scoped_to_the_job(self) -> None:
         job = make_job(self.core)
         other = make_job(self.core, job_id="backup-other")
         make_profile("ct-b", self.core, 79255, job)
@@ -72,25 +75,25 @@ class BackupJobModelTest(TestCase):
         self.assertEqual(job.vmids, [69250, 79255])
         self.assertEqual(other.vmids, [74234])
 
-    def test_job_id_unique_per_node_not_fleet_wide(self):
+    def test_job_id_unique_per_node_not_fleet_wide(self) -> None:
         make_job(self.core, job_id="backup-1")
         make_job(self.backup, job_id="backup-1")
         with self.assertRaises(IntegrityError), transaction.atomic():
             make_job(self.core, job_id="backup-1")
 
-    def test_job_cannot_be_deleted_while_a_guest_relies_on_it(self):
+    def test_job_cannot_be_deleted_while_a_guest_relies_on_it(self) -> None:
         job = make_job(self.core)
         make_profile("ct-p", self.core, 101, job)
         with self.assertRaises(ProtectedError):
             job.delete()
 
-    def test_node_cannot_be_deleted_under_its_jobs(self):
+    def test_node_cannot_be_deleted_under_its_jobs(self) -> None:
         node = make_device("doomed")
         make_job(node)
         with self.assertRaises(ProtectedError):
             node.delete()
 
-    def test_mode_and_notification_mode_choices_are_validated(self):
+    def test_mode_and_notification_mode_choices_are_validated(self) -> None:
         job = BackupJob(node=self.core, job_id="b", storage="pbs", schedule="21:00", mode="bogus")
         with self.assertRaises(ValidationError):
             job.full_clean()
@@ -104,7 +107,7 @@ class BackupJobModelTest(TestCase):
         )
         job.full_clean()
 
-    def test_pbs_change_detection_mode_is_optional_and_validated(self):
+    def test_pbs_change_detection_mode_is_optional_and_validated(self) -> None:
         for value in ("", *BackupChangeDetectionModeChoices.values()):
             BackupJob(
                 node=self.core, job_id="c", storage="pbs", schedule="21:00", pbs_change_detection_mode=value
@@ -118,8 +121,12 @@ class BackupJobModelTest(TestCase):
 
 
 class GuestProfileBackupJobTest(TestCase):
+    job: BackupJob
+    backup: Device
+    core: Device
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.core = make_device("core")
         cls.backup = make_device("backup")
         cls.job = make_job(cls.core)
@@ -131,26 +138,26 @@ class GuestProfileBackupJobTest(TestCase):
             **kwargs,
         )
 
-    def test_profile_on_the_jobs_node_with_a_vmid_is_valid(self):
+    def test_profile_on_the_jobs_node_with_a_vmid_is_valid(self) -> None:
         p = self._profile(vmid=200, node=self.core, backup_job=self.job)
         p.full_clean()
         p.save()
         self.assertEqual(self.job.vmids, [200])
 
-    def test_job_on_another_node_is_rejected(self):
+    def test_job_on_another_node_is_rejected(self) -> None:
         p = self._profile(vmid=201, node=self.backup, backup_job=self.job)
         with self.assertRaisesMessage(ValidationError, "must run on this guest's node"):
             p.full_clean()
 
-    def test_job_without_a_node_is_rejected(self):
+    def test_job_without_a_node_is_rejected(self) -> None:
         p = self._profile(vmid=202, backup_job=self.job)
         with self.assertRaisesMessage(ValidationError, "must run on this guest's node"):
             p.full_clean()
 
-    def test_job_without_a_vmid_is_rejected(self):
+    def test_job_without_a_vmid_is_rejected(self) -> None:
         p = self._profile(node=self.core, backup_job=self.job)
         with self.assertRaisesMessage(ValidationError, "Set vmid"):
             p.full_clean()
 
-    def test_no_job_is_valid(self):
+    def test_no_job_is_valid(self) -> None:
         self._profile(vmid=203, node=self.backup).full_clean()

@@ -30,7 +30,7 @@ class ProfileMigrationTest(TestCase):
     def _run_forward(self):
         forward(global_apps, None)
 
-    def test_scalars_and_booleans_carried_across(self):
+    def test_scalars_and_booleans_carried_across(self) -> None:
         vm = make_vm("ct-301")
         vm.custom_field_data = {
             "guest_type": "container",
@@ -59,7 +59,7 @@ class ProfileMigrationTest(TestCase):
         self.assertTrue(p.has_db_password)
         self.assertFalse(p.has_admin_password, "an unset flag must stay false, not become true")
 
-    def test_object_reference_becomes_a_real_fk(self):
+    def test_object_reference_becomes_a_real_fk(self) -> None:
         node = make_device("core")
         prod = make_vm("prod-src")
         vm = make_vm("ct-302")
@@ -70,7 +70,7 @@ class ProfileMigrationTest(TestCase):
         self.assertEqual(p.node_id, node.pk)
         self.assertEqual(p.sandbox_of_id, prod.pk)
 
-    def test_dangling_object_reference_is_dropped_not_guessed(self):
+    def test_dangling_object_reference_is_dropped_not_guessed(self) -> None:
         vm = make_vm("ct-303")
         vm.custom_field_data = {"guest_type": "container", "node": 10_000_000}
         vm.save()
@@ -78,33 +78,33 @@ class ProfileMigrationTest(TestCase):
         p = GuestProfile.objects.get(virtual_machine=vm)
         self.assertIsNone(p.node_id)
 
-    def test_self_sandbox_reference_is_dropped(self):
+    def test_self_sandbox_reference_is_dropped(self) -> None:
         vm = make_vm("ct-304")
         vm.custom_field_data = {"guest_type": "container", "sandbox_of": vm.pk}
         vm.save()
         self._run_forward()
         self.assertIsNone(GuestProfile.objects.get(virtual_machine=vm).sandbox_of_id)
 
-    def test_guest_with_nothing_recorded_gets_no_profile(self):
+    def test_guest_with_nothing_recorded_gets_no_profile(self) -> None:
         make_vm("ct-305")
         self._run_forward()
         self.assertFalse(GuestProfile.objects.filter(virtual_machine__name="ct-305").exists())
 
-    def test_empty_values_count_as_absent(self):
+    def test_empty_values_count_as_absent(self) -> None:
         vm = make_vm("ct-306")
         vm.custom_field_data = {"guest_type": "", "storage": "", "features": [], "vmid": None}
         vm.save()
         self._run_forward()
         self.assertFalse(GuestProfile.objects.filter(virtual_machine=vm).exists())
 
-    def test_missing_guest_type_defaults_to_container(self):
+    def test_missing_guest_type_defaults_to_container(self) -> None:
         vm = make_vm("ct-307")
         vm.custom_field_data = {"vmid": 307}
         vm.save()
         self._run_forward()
         self.assertEqual(GuestProfile.objects.get(virtual_machine=vm).guest_type, "container")
 
-    def test_uncoercible_value_is_left_behind_not_guessed(self):
+    def test_uncoercible_value_is_left_behind_not_guessed(self) -> None:
         vm = make_vm("ct-308")
         vm.custom_field_data = {"guest_type": "container", "vmid": "not-a-number", "storage": "z"}
         vm.save()
@@ -113,7 +113,7 @@ class ProfileMigrationTest(TestCase):
         self.assertIsNone(p.vmid)
         self.assertEqual(p.storage, "z")
 
-    def test_idempotent_on_rerun_and_does_not_clobber_edits(self):
+    def test_idempotent_on_rerun_and_does_not_clobber_edits(self) -> None:
         vm = make_vm("ct-309")
         vm.custom_field_data = {"guest_type": "container", "storage": "old"}
         vm.save()
@@ -125,7 +125,7 @@ class ProfileMigrationTest(TestCase):
         self.assertEqual(GuestProfile.objects.filter(virtual_machine=vm).count(), 1)
         self.assertEqual(GuestProfile.objects.get(virtual_machine=vm).storage, "edited-since")
 
-    def test_interface_bridge_and_gateway(self):
+    def test_interface_bridge_and_gateway(self) -> None:
         vm = make_vm("ct-310")
         iface = VMInterface.objects.create(virtual_machine=vm, name="eth0")
         iface.custom_field_data = {"bridge": "vmbr0", "gateway": "192.0.2.1"}
@@ -135,7 +135,7 @@ class ProfileMigrationTest(TestCase):
         self.assertEqual(cfg.bridge, "vmbr0")
         self.assertEqual(cfg.gateway, "192.0.2.1")
 
-    def test_interface_gateway_with_mask_is_stripped(self):
+    def test_interface_gateway_with_mask_is_stripped(self) -> None:
         vm = make_vm("ct-311")
         iface = VMInterface.objects.create(virtual_machine=vm, name="eth0")
         iface.custom_field_data = {"gateway": "192.0.2.1/24"}
@@ -143,13 +143,13 @@ class ProfileMigrationTest(TestCase):
         self._run_forward()
         self.assertEqual(GuestInterfaceConfig.objects.get(interface=iface).gateway, "192.0.2.1")
 
-    def test_interface_with_nothing_recorded_gets_no_row(self):
+    def test_interface_with_nothing_recorded_gets_no_row(self) -> None:
         vm = make_vm("ct-312")
         VMInterface.objects.create(virtual_machine=vm, name="eth0")
         self._run_forward()
         self.assertEqual(GuestInterfaceConfig.objects.count(), 0)
 
-    def test_backward_restores_the_custom_field_data(self):
+    def test_backward_restores_the_custom_field_data(self) -> None:
         node = make_device("core")
         vm = make_vm("ct-313")
         original = {
@@ -173,7 +173,7 @@ class ProfileMigrationTest(TestCase):
             self.assertEqual(vm.custom_field_data.get(key), value, msg=key)
         self.assertEqual(GuestProfile.objects.count(), 0)
 
-    def test_backward_round_trips_interface_config(self):
+    def test_backward_round_trips_interface_config(self) -> None:
         vm = make_vm("ct-314")
         iface = VMInterface.objects.create(virtual_machine=vm, name="eth0")
         iface.custom_field_data = {"bridge": "vmbr0", "gateway": "192.0.2.1"}

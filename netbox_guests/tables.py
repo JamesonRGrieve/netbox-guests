@@ -21,15 +21,15 @@ NO_ITEMS = (None, "", list[str]())
 
 
 class GuestMountTable(NetBoxTable):
-    virtual_machine = tables.Column(linkify=True)
-    path = tables.Column(linkify=True)
-    read_only = columns.BooleanColumn()
-    backup = columns.BooleanColumn()
-    tags = columns.TagColumn(url_name="plugins:netbox_guests:guestmount_list")
+    virtual_machine: tables.Column = tables.Column(linkify=True)
+    path: tables.Column = tables.Column(linkify=True)
+    read_only: columns.BooleanColumn = columns.BooleanColumn()
+    backup: columns.BooleanColumn = columns.BooleanColumn()
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestmount_list")
 
     class Meta(NetBoxTable.Meta):
         model = GuestMount
-        fields = (
+        fields: tuple[str, ...] = (
             "pk",
             "id",
             "virtual_machine",
@@ -44,18 +44,18 @@ class GuestMountTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = ("virtual_machine", "mp", "volume", "path", "read_only", "backup")
+        default_columns: tuple[str, ...] = ("virtual_machine", "mp", "volume", "path", "read_only", "backup")
 
 
 class GuestDeviceTable(NetBoxTable):
-    virtual_machine = tables.Column(linkify=True)
-    kind = columns.ChoiceFieldColumn()
-    selector = tables.Column(linkify=True)
-    tags = columns.TagColumn(url_name="plugins:netbox_guests:guestdevice_list")
+    virtual_machine: tables.Column = tables.Column(linkify=True)
+    kind: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    selector: tables.Column = tables.Column(linkify=True)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestdevice_list")
 
     class Meta(NetBoxTable.Meta):
         model = GuestDevice
-        fields = (
+        fields: tuple[str, ...] = (
             "pk",
             "id",
             "virtual_machine",
@@ -71,25 +71,25 @@ class GuestDeviceTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = ("virtual_machine", "kind", "selector", "index", "cgroup_allow")
+        default_columns: tuple[str, ...] = ("virtual_machine", "kind", "selector", "index", "cgroup_allow")
 
 
 class GuestProfileTable(NetBoxTable):
-    virtual_machine = tables.Column(linkify=True)
-    guest_type = columns.ChoiceFieldColumn()
-    node = tables.Column(linkify=True)
-    sandbox_of = tables.Column(linkify=True)
-    backup_job = tables.Column(linkify=True)
-    onboot = columns.BooleanColumn()
-    start = columns.BooleanColumn()
-    protection = columns.BooleanColumn()
-    manage_journald = columns.BooleanColumn()
-    unprivileged = columns.BooleanColumn()
-    numa = columns.BooleanColumn()
-    agent = columns.BooleanColumn()
-    cloud_init = columns.BooleanColumn()
-    tags = columns.TagColumn(url_name="plugins:netbox_guests:guestprofile_list")
-    features = columns.ArrayColumn(empty_values=NO_ITEMS)
+    virtual_machine: tables.Column = tables.Column(linkify=True)
+    guest_type: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    node: tables.Column = tables.Column(linkify=True)
+    sandbox_of: tables.Column = tables.Column(linkify=True)
+    backup_job: tables.Column = tables.Column(linkify=True)
+    onboot: columns.BooleanColumn = columns.BooleanColumn()
+    start: columns.BooleanColumn = columns.BooleanColumn()
+    protection: columns.BooleanColumn = columns.BooleanColumn()
+    manage_journald: columns.BooleanColumn = columns.BooleanColumn()
+    unprivileged: columns.BooleanColumn = columns.BooleanColumn()
+    numa: columns.BooleanColumn = columns.BooleanColumn()
+    agent: columns.BooleanColumn = columns.BooleanColumn()
+    cloud_init: columns.BooleanColumn = columns.BooleanColumn()
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestprofile_list")
+    features: columns.ArrayColumn = columns.ArrayColumn(empty_values=NO_ITEMS)
 
     class Meta(NetBoxTable.Meta):
         model = GuestProfile
@@ -129,7 +129,7 @@ class GuestProfileTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = (
+        default_columns: tuple[str, ...] = (
             "virtual_machine",
             "guest_type",
             "vmid",
@@ -141,15 +141,17 @@ class GuestProfileTable(NetBoxTable):
 
 
 class BackupJobTable(NetBoxTable):
-    node = tables.Column(linkify=True)
-    job_id = tables.Column(linkify=True)
-    mode = columns.ChoiceFieldColumn()
-    enabled = columns.BooleanColumn()
-    repeat_missed = columns.BooleanColumn()
-    notification_mode = columns.ChoiceFieldColumn()
-    pbs_change_detection_mode = columns.ChoiceFieldColumn(verbose_name="PBS change detection")
-    vmids = tables.Column(verbose_name="VMIDs", orderable=False)
-    tags = columns.TagColumn(url_name="plugins:netbox_guests:backupjob_list")
+    node: tables.Column = tables.Column(linkify=True)
+    job_id: tables.Column = tables.Column(linkify=True)
+    mode: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    enabled: columns.BooleanColumn = columns.BooleanColumn()
+    repeat_missed: columns.BooleanColumn = columns.BooleanColumn()
+    notification_mode: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    pbs_change_detection_mode: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn(
+        verbose_name="PBS change detection"
+    )
+    vmids: tables.Column = tables.Column(verbose_name="VMIDs", orderable=False)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:backupjob_list")
 
     class Meta(NetBoxTable.Meta):
         model = BackupJob
@@ -172,19 +174,19 @@ class BackupJobTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
+        default_columns: tuple[str, ...] = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
 
     def render_vmids(self, value: Iterable[Any]) -> str:
         return ", ".join(str(v) for v in value) or "—"
 
 
 class PveStorageTable(NetBoxTable):
-    node = tables.Column(linkify=True)
-    storage_id = tables.Column(linkify=True)
-    type = columns.ChoiceFieldColumn()
-    server = tables.Column(linkify=True)
-    enabled = columns.BooleanColumn()
-    tags = columns.TagColumn(url_name="plugins:netbox_guests:pvestorage_list")
+    node: tables.Column = tables.Column(linkify=True)
+    storage_id: tables.Column = tables.Column(linkify=True)
+    type: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    server: tables.Column = tables.Column(linkify=True)
+    enabled: columns.BooleanColumn = columns.BooleanColumn()
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:pvestorage_list")
 
     class Meta(NetBoxTable.Meta):
         model = PveStorage
@@ -207,14 +209,14 @@ class PveStorageTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = ("node", "storage_id", "type", "server", "datastore", "enabled")
+        default_columns: tuple[str, ...] = ("node", "storage_id", "type", "server", "datastore", "enabled")
 
 
 class GuestInterfaceConfigTable(NetBoxTable):
-    interface = tables.Column(linkify=True)
-    tags = columns.TagColumn(url_name="plugins:netbox_guests:guestinterfaceconfig_list")
+    interface: tables.Column = tables.Column(linkify=True)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestinterfaceconfig_list")
 
     class Meta(NetBoxTable.Meta):
         model = GuestInterfaceConfig
-        fields = ("pk", "id", "interface", "bridge", "gateway", "tags", "created", "last_updated")
-        default_columns = ("interface", "bridge", "gateway")
+        fields: tuple[str, ...] = ("pk", "id", "interface", "bridge", "gateway", "tags", "created", "last_updated")
+        default_columns: tuple[str, ...] = ("interface", "bridge", "gateway")

@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from typing import Any
+
 from dcim.models import Device
 from django import forms
 from ipam.models import IPAddress
@@ -29,9 +33,9 @@ from .models import (
 
 
 class GuestMountForm(NetBoxModelForm):
-    virtual_machine = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
+    virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
 
-    fieldsets = (
+    fieldsets: Any = (
         FieldSet(
             "virtual_machine",
             "mp",
@@ -47,7 +51,7 @@ class GuestMountForm(NetBoxModelForm):
 
     class Meta:
         model = GuestMount
-        fields = (
+        fields: tuple[str, ...] = (
             "virtual_machine",
             "mp",
             "volume",
@@ -62,24 +66,24 @@ class GuestMountForm(NetBoxModelForm):
 
 class GuestMountFilterForm(NetBoxModelFilterSetForm):
     model = GuestMount
-    virtual_machine_id = DynamicModelMultipleChoiceField(
+    virtual_machine_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
         queryset=VirtualMachine.objects.all(), required=False, label="Virtual machine"
     )
-    read_only = forms.NullBooleanField(required=False)
-    tag = TagFilterField(GuestMount)
+    read_only: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    tag: TagFilterField = TagFilterField(GuestMount)
 
 
 class GuestDeviceForm(NetBoxModelForm):
-    virtual_machine = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
+    virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
 
-    fieldsets = (
+    fieldsets: Any = (
         FieldSet("virtual_machine", "kind", "selector", "index", "description", name="Device"),
         FieldSet("cgroup_allow", "mount_entry", "mode", "gid", name="Raw LXC (fallback)"),
     )
 
     class Meta:
         model = GuestDevice
-        fields = (
+        fields: tuple[str, ...] = (
             "virtual_machine",
             "kind",
             "selector",
@@ -95,22 +99,22 @@ class GuestDeviceForm(NetBoxModelForm):
 
 class GuestDeviceFilterForm(NetBoxModelFilterSetForm):
     model = GuestDevice
-    virtual_machine_id = DynamicModelMultipleChoiceField(
+    virtual_machine_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
         queryset=VirtualMachine.objects.all(), required=False, label="Virtual machine"
     )
-    kind = forms.MultipleChoiceField(choices=DeviceKindChoices, required=False)
-    tag = TagFilterField(GuestDevice)
+    kind: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=DeviceKindChoices, required=False)
+    tag: TagFilterField = TagFilterField(GuestDevice)
 
 
 class GuestProfileForm(NetBoxModelForm):
-    virtual_machine = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
-    node = DynamicModelChoiceField(queryset=Device.objects.all(), required=False)
-    sandbox_of = DynamicModelChoiceField(queryset=VirtualMachine.objects.all(), required=False)
-    backup_job = DynamicModelChoiceField(
+    virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
+    node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all(), required=False)
+    sandbox_of: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all(), required=False)
+    backup_job: DynamicModelChoiceField = DynamicModelChoiceField(
         queryset=BackupJob.objects.all(), required=False, query_params={"node_id": "$node"}
     )
 
-    fieldsets = (
+    fieldsets: Any = (
         FieldSet(
             "virtual_machine",
             "guest_type",
@@ -193,33 +197,35 @@ class GuestProfileForm(NetBoxModelForm):
 
 class GuestProfileFilterForm(NetBoxModelFilterSetForm):
     model = GuestProfile
-    virtual_machine_id = DynamicModelMultipleChoiceField(
+    virtual_machine_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
         queryset=VirtualMachine.objects.all(), required=False, label="Virtual machine"
     )
-    node_id = DynamicModelMultipleChoiceField(queryset=Device.objects.all(), required=False, label="PVE node")
-    backup_job_id = DynamicModelMultipleChoiceField(
+    node_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
+        queryset=Device.objects.all(), required=False, label="PVE node"
+    )
+    backup_job_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
         queryset=BackupJob.objects.all(), required=False, label="Backup job"
     )
-    guest_type = forms.MultipleChoiceField(choices=GuestTypeChoices, required=False)
-    bios = forms.MultipleChoiceField(choices=PveBiosChoices, required=False)
-    onboot = forms.NullBooleanField(required=False)
-    protection = forms.NullBooleanField(required=False)
-    manage_journald = forms.NullBooleanField(required=False)
-    unprivileged = forms.NullBooleanField(required=False)
-    tag = TagFilterField(GuestProfile)
+    guest_type: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=GuestTypeChoices, required=False)
+    bios: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=PveBiosChoices, required=False)
+    onboot: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    protection: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    manage_journald: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    unprivileged: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    tag: TagFilterField = TagFilterField(GuestProfile)
 
 
 class BackupJobForm(NetBoxModelForm):
-    node = DynamicModelChoiceField(queryset=Device.objects.all())
+    node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all())
 
-    fieldsets = (
+    fieldsets: Any = (
         FieldSet("node", "job_id", "storage", "schedule", "mode", "enabled", "description", name="Backup job"),
         FieldSet("notes_template", "repeat_missed", "notification_mode", "pbs_change_detection_mode", name="Options"),
     )
 
     class Meta:
         model = BackupJob
-        fields = (
+        fields: tuple[str, ...] = (
             "node",
             "job_id",
             "storage",
@@ -237,24 +243,26 @@ class BackupJobForm(NetBoxModelForm):
 
 class BackupJobFilterForm(NetBoxModelFilterSetForm):
     model = BackupJob
-    node_id = DynamicModelMultipleChoiceField(queryset=Device.objects.all(), required=False, label="PVE node")
-    mode = forms.MultipleChoiceField(choices=BackupModeChoices, required=False)
-    enabled = forms.NullBooleanField(required=False)
-    tag = TagFilterField(BackupJob)
+    node_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
+        queryset=Device.objects.all(), required=False, label="PVE node"
+    )
+    mode: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=BackupModeChoices, required=False)
+    enabled: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    tag: TagFilterField = TagFilterField(BackupJob)
 
 
 class PveStorageForm(NetBoxModelForm):
-    node = DynamicModelChoiceField(queryset=Device.objects.all())
-    server = DynamicModelChoiceField(queryset=IPAddress.objects.all())
+    node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all())
+    server: DynamicModelChoiceField = DynamicModelChoiceField(queryset=IPAddress.objects.all())
 
-    fieldsets = (
+    fieldsets: Any = (
         FieldSet("node", "storage_id", "type", "content", "enabled", "description", name="Storage"),
         FieldSet("server", "port", "datastore", "username", "bao_secret_path", "fingerprint", name="Server"),
     )
 
     class Meta:
         model = PveStorage
-        fields = (
+        fields: tuple[str, ...] = (
             "node",
             "storage_id",
             "type",
@@ -273,25 +281,27 @@ class PveStorageForm(NetBoxModelForm):
 
 class PveStorageFilterForm(NetBoxModelFilterSetForm):
     model = PveStorage
-    node_id = DynamicModelMultipleChoiceField(queryset=Device.objects.all(), required=False, label="PVE node")
-    type = forms.MultipleChoiceField(choices=PveStorageTypeChoices, required=False)
-    enabled = forms.NullBooleanField(required=False)
-    tag = TagFilterField(PveStorage)
+    node_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
+        queryset=Device.objects.all(), required=False, label="PVE node"
+    )
+    type: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=PveStorageTypeChoices, required=False)
+    enabled: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    tag: TagFilterField = TagFilterField(PveStorage)
 
 
 class GuestInterfaceConfigForm(NetBoxModelForm):
-    interface = DynamicModelChoiceField(queryset=VMInterface.objects.all())
+    interface: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VMInterface.objects.all())
 
-    fieldsets = (FieldSet("interface", "bridge", "gateway", name="Guest NIC"),)
+    fieldsets: Any = (FieldSet("interface", "bridge", "gateway", name="Guest NIC"),)
 
     class Meta:
         model = GuestInterfaceConfig
-        fields = ("interface", "bridge", "gateway", "tags")
+        fields: tuple[str, ...] = ("interface", "bridge", "gateway", "tags")
 
 
 class GuestInterfaceConfigFilterForm(NetBoxModelFilterSetForm):
     model = GuestInterfaceConfig
-    virtual_machine_id = DynamicModelMultipleChoiceField(
+    virtual_machine_id: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
         queryset=VirtualMachine.objects.all(), required=False, label="Virtual machine"
     )
-    tag = TagFilterField(GuestInterfaceConfig)
+    tag: TagFilterField = TagFilterField(GuestInterfaceConfig)
