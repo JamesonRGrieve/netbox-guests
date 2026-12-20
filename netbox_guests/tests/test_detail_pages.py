@@ -62,6 +62,8 @@ class DetailPageTest(SimpleTestCase):
             ("dns provider", "DNS provider"),
             ("max size mb", "Max size MB"),
             ("openbao path", "OpenBao path"),
+            ("innodb buffer pool size", "InnoDB buffer pool size"),
+            ("kv cache quant", "KV cache quant"),
             ("SSL mode", "SSL mode"),
             ("capital letter", "Capital letter"),
         ):
