@@ -11,27 +11,38 @@
 # deletes the rows, so a rollback restores exactly what the custom fields held. That matters
 # because the custom fields are NOT dropped here -- 0008 does that, only once every consumer reads
 # the models.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from django.db import migrations
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from django.db.backends.base.schema import BaseDatabaseSchemaEditor
+    from django.db.migrations.operations.base import Operation
+    from django.db.migrations.state import StateApps
 
 
 # custom field name -> (profile field, coercion)
-def _STR(v):
+def _STR(v: object) -> str:
     return str(v).strip()
 
 
-def _INT(v):
+def _INT(v: Any) -> int:
     return int(v)
 
 
-def _BOOL(v):
+def _BOOL(v: object) -> bool:
     return bool(v)
 
 
-def _LIST(v):
+def _LIST(v: Any) -> list[str]:
     return [str(x) for x in v] if isinstance(v, (list, tuple)) else [str(v)]
 
 
-VM_FIELDS = {
+VM_FIELDS: dict[str, tuple[str, Callable[[Any], Any]]] = {
     "guest_type": ("guest_type", _STR),
     "vmid": ("vmid", _INT),
     "pool": ("pool", _STR),
@@ -59,17 +70,17 @@ VM_FIELDS = {
     "cloud_init": ("cloud_init", _BOOL),
 }
 # Object-type custom fields hold the referenced object's PK.
-VM_FK_FIELDS = {"node": "node_id", "sandbox_of": "sandbox_of_id"}
-IFACE_FIELDS = {"bridge": ("bridge", _STR)}
-IFACE_FK_FIELDS = {}
+VM_FK_FIELDS: dict[str, str] = {"node": "node_id", "sandbox_of": "sandbox_of_id"}
+IFACE_FIELDS: dict[str, tuple[str, Callable[[Any], Any]]] = {"bridge": ("bridge", _STR)}
+IFACE_FK_FIELDS: dict[str, str] = {}
 
 
-def _clean(value):
+def _clean(value: object) -> bool:
     """Treat an unset custom field the way a lookup() with no default did: as absent."""
     return value not in (None, "", [], {})
 
 
-def forward(apps, schema_editor):
+def forward(apps: StateApps, schema_editor: BaseDatabaseSchemaEditor) -> None:
     VirtualMachine = apps.get_model("virtualization", "VirtualMachine")
     VMInterface = apps.get_model("virtualization", "VMInterface")
     Device = apps.get_model("dcim", "Device")
@@ -125,7 +136,7 @@ def forward(apps, schema_editor):
             GuestInterfaceConfig.objects.create(interface_id=iface.pk, **kwargs)
 
 
-def backward(apps, schema_editor):
+def backward(apps: StateApps, schema_editor: BaseDatabaseSchemaEditor) -> None:
     """Write the model values back into custom_field_data and drop the rows, so the state before
     0006 is restored exactly -- including for guests whose profile was edited since."""
     VirtualMachine = apps.get_model("virtualization", "VirtualMachine")
@@ -161,5 +172,5 @@ def backward(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("netbox_guests", "0005_guestprofile_guestinterfaceconfig")]
-    operations = [migrations.RunPython(forward, backward)]
+    dependencies: list[tuple[str, str]] = [("netbox_guests", "0005_guestprofile_guestinterfaceconfig")]
+    operations: list[Operation] = [migrations.RunPython(forward, backward)]

@@ -5,13 +5,20 @@
 # Adds BackupJob.pbs_change_detection_mode: how container backups to PBS find changed files
 # (PVE pbs-change-detection-mode; operator 2026-11-21, card 180). Blank on every existing row, which
 # keeps PVE's default; db_default keeps the column insertable by code that predates it.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.db import migrations, models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 
 class Migration(migrations.Migration):
-    dependencies = (("netbox_guests", "0013_drift_repair_meta_options"),)
+    dependencies: list[tuple[str, str]] = [("netbox_guests", "0013_drift_repair_meta_options"),]
 
-    operations = (
+    operations: list[Operation] = [
         migrations.AddField(
             model_name="backupjob",
             name="pbs_change_detection_mode",
@@ -24,4 +31,4 @@ class Migration(migrations.Migration):
                 "metadata reuses unchanged files from the previous snapshot.",
             ),
         ),
-    )
+    ]

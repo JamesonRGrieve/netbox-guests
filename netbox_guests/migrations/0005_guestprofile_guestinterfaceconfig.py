@@ -6,12 +6,19 @@
 # GuestProfile (OneToOne VirtualMachine) and GuestInterfaceConfig (OneToOne VMInterface). Schema
 # only -- 0006 copies the existing custom-field values into these rows, and 0008 removes the
 # custom fields once nothing reads them.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.contrib.postgres.fields
 import django.core.serializers.json
 import django.db.models.deletion
 import taggit.managers
 import utilities.json
 from django.db import migrations, models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 _BASE = [
     ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
@@ -23,7 +30,7 @@ _TAGS = ("tags", taggit.managers.TaggableManager(through="extras.TaggedItem", to
 
 
 class Migration(migrations.Migration):
-    dependencies = [
+    dependencies: list[tuple[str, str]] = [
         ("extras", "__first__"),
         ("netbox_guests", "0004_guestmount_backup"),
         ("dcim", "__first__"),
@@ -31,7 +38,7 @@ class Migration(migrations.Migration):
         ("virtualization", "__first__"),
     ]
 
-    operations = [
+    operations: list[Operation] = [
         migrations.CreateModel(
             name="GuestProfile",
             fields=_BASE + [
