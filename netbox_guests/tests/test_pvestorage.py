@@ -6,6 +6,13 @@ server address cannot be deleted out from under a storage, the PBS fingerprint i
 and the type is a real choice.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from dcim.models import Device
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
@@ -21,7 +28,7 @@ from .test_profile import make_device
 FP = ":".join(["ab"] * 32)
 
 
-def make_storage(node, server, storage_id="pbs", **kwargs):
+def make_storage(node: Device, server: str, storage_id: str = "pbs", **kwargs: Any) -> PveStorage:
     return PveStorage.objects.create(
         node=node,
         storage_id=storage_id,

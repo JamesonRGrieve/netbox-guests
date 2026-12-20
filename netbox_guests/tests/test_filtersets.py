@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """GuestMount filterset tests against a real DB: FK-by-id, FK-by-name, boolean, exact, search."""
 
+from __future__ import annotations
+
+from typing import Any
+
 from django.test import TestCase
 from ipam.models import IPAddress
 from virtualization.models import VMInterface
@@ -36,7 +40,7 @@ class GuestMountFilterSetTest(TestCase):
         GuestMount.objects.create(virtual_machine=cls.vm1, mp=1, volume="nfs:share", path="/srv", read_only=True)
         GuestMount.objects.create(virtual_machine=cls.vm2, mp=0, volume="local:0", path="/var")
 
-    def _f(self, params):
+    def _f(self, params: dict[str, Any]):
         return GuestMountFilterSet(params, self.queryset).qs
 
     def test_virtual_machine_id(self):
@@ -79,7 +83,7 @@ class GuestDeviceFilterSetTest(TestCase):
         )
         GuestDevice.objects.create(virtual_machine=cls.vm2, kind="usb", selector="2341:0043", index=0)
 
-    def _f(self, params):
+    def _f(self, params: dict[str, Any]):
         return GuestDeviceFilterSet(params, self.queryset).qs
 
     def test_virtual_machine_id(self):
@@ -136,7 +140,7 @@ class GuestProfileFilterSetTest(TestCase):
             memory_shares=0,
         )
 
-    def _f(self, params):
+    def _f(self, params: dict[str, Any]):
         return GuestProfileFilterSet(params, queryset=GuestProfile.objects.all()).qs
 
     def test_by_guest_type(self):
@@ -205,7 +209,7 @@ class BackupJobFilterSetTest(TestCase):
             description="weekly",
         )
 
-    def _f(self, params):
+    def _f(self, params: dict[str, Any]):
         return BackupJobFilterSet(params, queryset=BackupJob.objects.all()).qs
 
     def test_by_node_id_and_name(self):
@@ -256,7 +260,7 @@ class PveStorageFilterSetTest(TestCase):
             description="offsite",
         )
 
-    def _f(self, params):
+    def _f(self, params: dict[str, Any]):
         return PveStorageFilterSet(params, queryset=PveStorage.objects.all()).qs
 
     def test_by_node_id_and_name(self):
@@ -284,7 +288,7 @@ class GuestInterfaceConfigFilterSetTest(TestCase):
         cls.c0 = GuestInterfaceConfig.objects.create(interface=cls.if0, bridge="vmbr0", gateway="192.0.2.1")
         cls.c1 = GuestInterfaceConfig.objects.create(interface=cls.if1, bridge="vmbr77")
 
-    def _f(self, params):
+    def _f(self, params: dict[str, Any]):
         return GuestInterfaceConfigFilterSet(params, queryset=GuestInterfaceConfig.objects.all()).qs
 
     def test_by_interface_id(self):

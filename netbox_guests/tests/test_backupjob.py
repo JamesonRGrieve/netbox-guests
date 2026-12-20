@@ -6,6 +6,13 @@ the job (never typed), a job id is unique per node, a job cannot be deleted whil
 it, and a profile cannot join a job on another node or without a VMID.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from dcim.models import Device
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
@@ -24,11 +31,11 @@ from .test_profile import make_device
 from .utils import make_vm
 
 
-def make_job(node, job_id="backup-test", **kwargs):
+def make_job(node: Device, job_id: str = "backup-test", **kwargs: Any) -> BackupJob:
     return BackupJob.objects.create(node=node, job_id=job_id, storage="pbs", schedule="21:00", **kwargs)
 
 
-def make_profile(name, node, vmid, job=None):
+def make_profile(name: str, node: Device, vmid: int, job: BackupJob | None = None) -> GuestProfile:
     return GuestProfile.objects.create(
         virtual_machine=make_vm(name),
         guest_type=GuestTypeChoices.CONTAINER,
@@ -117,7 +124,7 @@ class GuestProfileBackupJobTest(TestCase):
         cls.backup = make_device("backup")
         cls.job = make_job(cls.core)
 
-    def _profile(self, **kwargs):
+    def _profile(self, **kwargs: Any) -> GuestProfile:
         return GuestProfile(
             virtual_machine=make_vm(kwargs.pop("name", "ct-x")),
             guest_type=GuestTypeChoices.CONTAINER,
