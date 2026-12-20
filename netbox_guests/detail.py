@@ -13,7 +13,7 @@ This file is the same in every netbox-* plugin (copied byte-identical, like
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.postgres.fields import ArrayField
@@ -25,11 +25,11 @@ if TYPE_CHECKING:
 
 # Shown elsewhere on the page (tags and custom fields have their own panels) or of no use to a
 # reader.
-HIDDEN_FIELDS = frozenset({"id", "created", "last_updated", "custom_field_data", "tags", "comments"})
+HIDDEN_FIELDS: frozenset[str] = frozenset({"id", "created", "last_updated", "custom_field_data", "tags", "comments"})
 
 
 # Words Django's default verbose_name leaves in lower case, as a page writes them.
-INITIALISMS = {
+INITIALISMS: dict[str, str] = {
     word.lower(): word
     for word in (
         "ACL",
@@ -157,7 +157,7 @@ def _json_text(value: object) -> str | None:
     return json.dumps(value, indent=2, sort_keys=True, default=str)
 
 
-def _field_row(instance: models.Model, field: models.Field[object, object]) -> dict[str, object]:
+def _field_row(instance: object, field: models.Field[Any, Any]) -> dict[str, object]:
     name = field.name
     label = field_label(str(field.verbose_name))
     if isinstance(field, models.ForeignKey):  # OneToOneField included
