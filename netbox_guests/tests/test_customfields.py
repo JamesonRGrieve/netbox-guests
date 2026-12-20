@@ -39,4 +39,5 @@ class CustomFieldInstallTest(TestCase):
     def test_node_relates_to_device(self):
         cf = CustomField.objects.get(name="node")
         rot = cf.related_object_type
+        assert rot is not None
         self.assertEqual((rot.app_label, rot.model), ("dcim", "device"))

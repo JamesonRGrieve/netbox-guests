@@ -18,7 +18,7 @@ from ..models import (
 )
 
 
-def _detail_url(model_name: str) -> serializers.HyperlinkedIdentityField:
+def _detail_url(model_name: str) -> serializers.RelatedField | serializers.ManyRelatedField:
     """The plugin's REST detail URL field for one of its models."""
     return serializers.HyperlinkedIdentityField(view_name=f"plugins-api:netbox_guests-api:{model_name}-detail")
 

@@ -28,7 +28,7 @@ from .test_profile import make_device
 FP = ":".join(["ab"] * 32)
 
 
-def make_storage(node: Device, server: str, storage_id: str = "pbs", **kwargs: Any) -> PveStorage:
+def make_storage(node: Device, server: IPAddress, storage_id: str = "pbs", **kwargs: Any) -> PveStorage:
     return PveStorage.objects.create(
         node=node,
         storage_id=storage_id,
