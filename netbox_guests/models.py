@@ -18,7 +18,9 @@ needs that core does not carry:
 Secrets are never stored: only an OpenBao path and ``has_*`` existence flags.
 """
 
-from typing import ClassVar
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
@@ -26,6 +28,9 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.urls import reverse
 from netbox.models import NetBoxModel
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
 
 from .choices import (
     BackupChangeDetectionModeChoices,
@@ -87,10 +92,10 @@ class GuestMount(NetBoxModel):
             ),
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.virtual_machine}: mp{self.mp} → {self.path}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:guestmount", args=[self.pk])
 
 
@@ -151,13 +156,13 @@ class GuestDevice(NetBoxModel):
             ),
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.virtual_machine}: {self.kind}/{self.selector}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:guestdevice", args=[self.pk])
 
-    def get_kind_color(self):
+    def get_kind_color(self) -> str | None:
         return DeviceKindChoices.colors.get(self.kind)
 
 
@@ -228,14 +233,17 @@ class BackupJob(NetBoxModel):
             ),
         )
 
-    def __str__(self):
+    if TYPE_CHECKING:
+        guests: RelatedManager[GuestProfile]
+
+    def __str__(self) -> str:
         return f"{self.node}: {self.job_id}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:backupjob", args=[self.pk])
 
     @property
-    def vmids(self):
+    def vmids(self) -> list[int]:
         """The VMIDs this job backs up, ascending: every profile pointing here that has a VMID."""
         return sorted(self.guests.filter(vmid__isnull=False).values_list("vmid", flat=True))
 
@@ -303,10 +311,10 @@ class PveStorage(NetBoxModel):
             ),
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.node}: {self.storage_id}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:pvestorage", args=[self.pk])
 
 
@@ -468,16 +476,16 @@ class GuestProfile(NetBoxModel):
             ),
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.virtual_machine}: {self.get_guest_type_display()}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:guestprofile", args=[self.pk])
 
-    def get_guest_type_color(self):
+    def get_guest_type_color(self) -> str | None:
         return GuestTypeChoices.colors.get(self.guest_type)
 
-    def clean(self):
+    def clean(self) -> None:
         """Reject intent that belongs to the other guest kind. PVE would silently ignore it, which
         is worse than failing here -- the SoT would claim something the guest does not have."""
         super().clean()
@@ -544,8 +552,8 @@ class GuestInterfaceConfig(NetBoxModel):
         ordering: ClassVar[list[str]] = ["interface"]
         verbose_name = "Guest Interface Config"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.interface}: {self.bridge or 'no bridge'}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:guestinterfaceconfig", args=[self.pk])
