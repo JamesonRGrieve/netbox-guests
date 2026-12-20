@@ -170,7 +170,8 @@ def _field_row(instance: models.Model, field: models.Field[object, object]) -> d
     if isinstance(field, models.BooleanField):
         return _row(label, "bool", value)
     if isinstance(field, ArrayField):
-        return _row(label, "list", [str(item) for item in value or []])
+        items: list[object] = value or []
+        return _row(label, "list", [str(item) for item in items])
     if isinstance(field, models.JSONField):
         return _row(label, "json", _json_text(value))
     if isinstance(field, models.TextField):
@@ -199,7 +200,7 @@ def detail_rows(instance: models.Model) -> list[dict[str, object]]:
         elif isinstance(field, models.ManyToManyField):
             related = list(getattr(instance, name).all()) if instance.pk is not None else []
             rows.append(_row(field_label(str(field.verbose_name)), "objects", related))
-        elif isinstance(field, models.Field) and field.concrete:
+        elif isinstance(field, models.Field) and field in opts.concrete_fields:
             rows.append(_field_row(instance, field))
     return rows
 

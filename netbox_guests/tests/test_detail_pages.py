@@ -48,7 +48,8 @@ class DetailPageTest(SimpleTestCase):
         for view in views:
             with self.subTest(view=view.__name__):
                 name = view().get_template_name()
-                select_template(name if isinstance(name, list) else [name])
+                names: list[str] = [name] if isinstance(name, str) else list(name)
+                select_template(names)
 
     def test_every_model_lists_its_fields(self) -> None:
         for view in _detail_views():
