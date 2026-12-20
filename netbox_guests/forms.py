@@ -156,7 +156,7 @@ class GuestProfileForm(NetBoxModelForm):
 
     class Meta:
         model = GuestProfile
-        fields = (
+        fields: tuple[str, ...] = (
             "virtual_machine",
             "guest_type",
             "vmid",
