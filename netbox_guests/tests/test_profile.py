@@ -137,6 +137,13 @@ class GuestProfileModelTest(TestCase):
         self.assertIn("swap", ctx.exception.message_dict)
         self.assertIn("features", ctx.exception.message_dict)
 
+    def test_unknown_guest_type_is_rejected_without_kind_specific_errors(self) -> None:
+        p = GuestProfile(virtual_machine=self.vm, guest_type="lxc", swap=512)
+        with self.assertRaises(ValidationError) as ctx:
+            p.full_clean()
+        self.assertIn("guest_type", ctx.exception.message_dict)
+        self.assertNotIn("swap", ctx.exception.message_dict)
+
     def test_matching_intent_validates(self) -> None:
         GuestProfile(
             virtual_machine=self.vm,
