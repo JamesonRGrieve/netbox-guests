@@ -235,6 +235,7 @@ class BackupJob(NetBoxModel):
 
     if TYPE_CHECKING:
         guests: RelatedManager[GuestProfile]
+        node_id: int
 
     def __str__(self) -> str:
         return f"{self.node}: {self.job_id}"
@@ -476,6 +477,14 @@ class GuestProfile(NetBoxModel):
             ),
         )
 
+    if TYPE_CHECKING:
+        virtual_machine_id: int
+        sandbox_of_id: int | None
+        backup_job_id: int | None
+        node_id: int | None
+
+        def get_guest_type_display(self) -> str: ...
+
     def __str__(self) -> str:
         return f"{self.virtual_machine}: {self.get_guest_type_display()}"
 
@@ -524,7 +533,8 @@ class GuestProfile(NetBoxModel):
         if self.backup_job_id:
             if self.vmid is None:
                 raise ValidationError({"backup_job": "Set vmid: a backup job selects guests by VMID."})
-            if self.backup_job.node_id != self.node_id:
+            job = self.backup_job
+            if job is not None and job.node_id != self.node_id:
                 raise ValidationError({"backup_job": "The backup job must run on this guest's node."})
 
 
