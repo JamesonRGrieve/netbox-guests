@@ -5,7 +5,7 @@ from . import views
 
 app_name = "netbox_guests"
 
-router = NetBoxRouter()
+router: NetBoxRouter = NetBoxRouter()
 router.register("mounts", views.GuestMountViewSet)
 router.register("devices", views.GuestDeviceViewSet)
 router.register("profiles", views.GuestProfileViewSet)
