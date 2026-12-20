@@ -13,11 +13,23 @@
 # the models.
 from django.db import migrations
 
+
 # custom field name -> (profile field, coercion)
-_STR = lambda v: str(v).strip()                                        # noqa: E731
-_INT = lambda v: int(v)                                                # noqa: E731
-_BOOL = lambda v: bool(v)                                              # noqa: E731
-_LIST = lambda v: [str(x) for x in v] if isinstance(v, (list, tuple)) else [str(v)]  # noqa: E731
+def _STR(v):
+    return str(v).strip()
+
+
+def _INT(v):
+    return int(v)
+
+
+def _BOOL(v):
+    return bool(v)
+
+
+def _LIST(v):
+    return [str(x) for x in v] if isinstance(v, (list, tuple)) else [str(v)]
+
 
 VM_FIELDS = {
     "guest_type": ("guest_type", _STR),
