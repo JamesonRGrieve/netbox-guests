@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from django.urls import path
+from django.urls import URLPattern, path
 from netbox.views.generic import ObjectChangeLogView, ObjectJournalView
 
 from . import models, views
 
-urlpatterns = [
+urlpatterns: list[URLPattern] = [
     path("mounts/", views.GuestMountListView.as_view(), name="guestmount_list"),
     path("mounts/add/", views.GuestMountEditView.as_view(), name="guestmount_add"),
     path("mounts/delete/", views.GuestMountBulkDeleteView.as_view(), name="guestmount_bulk_delete"),

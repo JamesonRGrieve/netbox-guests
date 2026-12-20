@@ -7,13 +7,14 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
+from django.test import TestCase as _TestCase
+
 from netbox_guests.customfields import CHOICE_SETS
 
 _SPECS: Any = import_module("netbox_guests.customfields").SPECS
 _install: Any = import_module("netbox_guests.customfields").install
 _uninstall: Any = import_module("netbox_guests.customfields").uninstall
 _apps: Any = import_module("django.apps").apps
-_TestCase: Any = import_module("django.test").TestCase
 _extras: Any = import_module("extras.models")
 
 

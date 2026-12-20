@@ -6,6 +6,8 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
+from django.test import TestCase as _TestCase
+
 from netbox_guests.models import BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage
 
 _OBJECTS = "objects"
@@ -15,9 +17,7 @@ def _mgr(model: type) -> Any:
     return getattr(model, _OBJECTS)
 
 
-_django_test: Any = import_module("django.test")
 _django_urls: Any = import_module("django.urls")
-_TestCase: Any = _django_test.TestCase
 _reverse: Any = _django_urls.reverse
 
 

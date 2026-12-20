@@ -30,7 +30,7 @@ __version__ = _dist_version("netbox-guests")
 
 class NetBoxGuestsConfig(PluginConfig):
     name = "netbox_guests"
-    verbose_name: str = "NetBox Guests"
+    verbose_name = "NetBox Guests"
     description = (
         "Native SoT for Proxmox guests (LXC + KVM): native VM + custom fields, consumed by the proxmox Tofu provider"
     )
