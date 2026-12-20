@@ -7,6 +7,7 @@ from importlib import import_module
 from typing import Any
 
 from django.test import TestCase as _TestCase
+from django.urls import reverse
 
 from netbox_guests.models import BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage
 
@@ -15,10 +16,6 @@ _OBJECTS = "objects"
 
 def _mgr(model: type) -> Any:
     return getattr(model, _OBJECTS)
-
-
-_django_urls: Any = import_module("django.urls")
-_reverse: Any = _django_urls.reverse
 
 
 class GuestsViewsTest(_TestCase):
@@ -76,6 +73,6 @@ class GuestsViewsTest(_TestCase):
                 (f"plugins:netbox_guests:{name}_delete", {"pk": obj.pk}),
             ):
                 with self.subTest(route=route):
-                    resp = self.client.get(_reverse(route, kwargs=kwargs))
+                    resp = self.client.get(reverse(route, kwargs=kwargs))
                     expected = (200, 302) if route.endswith("_delete") else (200,)
                     self.assertIn(resp.status_code, expected)
