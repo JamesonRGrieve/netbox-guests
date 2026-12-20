@@ -5,6 +5,11 @@
   The fallback detail page (detail.py → GenericDetailView). Same in every netbox-* plugin; change it in
   netbox-services, the reference copy, first.
 {% endcomment %}
+{% block head %}
+{{ block.super }}
+{# A long name or value wraps instead of making the page wider than a phone. #}
+<style>.page-header, .attr-table td { overflow-wrap: anywhere; }</style>
+{% endblock %}
 {% block content %}
 <div class="row">
   <div class="col col-12 col-xl-6">
