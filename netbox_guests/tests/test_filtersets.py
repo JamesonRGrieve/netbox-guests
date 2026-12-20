@@ -34,7 +34,7 @@ from .utils import make_vm
 class GuestMountFilterSetTest(TestCase):
     vm2: VirtualMachine
     vm1: VirtualMachine
-    queryset = GuestMount.objects.all()
+    queryset: QuerySet[GuestMount] = GuestMount.objects.all()
 
     @classmethod
     def setUpTestData(cls) -> None:
@@ -67,7 +67,7 @@ class GuestMountFilterSetTest(TestCase):
 class GuestDeviceFilterSetTest(TestCase):
     vm2: VirtualMachine
     vm1: VirtualMachine
-    queryset = GuestDevice.objects.all()
+    queryset: QuerySet[GuestDevice] = GuestDevice.objects.all()
 
     @classmethod
     def setUpTestData(cls) -> None:

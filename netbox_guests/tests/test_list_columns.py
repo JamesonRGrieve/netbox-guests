@@ -6,9 +6,10 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
+from django.test import SimpleTestCase as _TestCase
+
 _tables: Any = import_module("netbox_guests.tables")
 _columns: Any = import_module("netbox.tables").columns
-_TestCase: Any = import_module("django.test").SimpleTestCase
 
 
 def list_tables() -> list[Any]:

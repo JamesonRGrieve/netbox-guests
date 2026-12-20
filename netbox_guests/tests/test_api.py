@@ -4,6 +4,7 @@
 
 from typing import Any, ClassVar
 
+from django.db.models import Model
 from ipam.models import IPAddress
 from utilities.testing import APIViewTestCases
 from virtualization.models import VMInterface
@@ -36,7 +37,8 @@ class GuestMountAPITest(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    model = GuestMount
+    model: type[Model] = GuestMount
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[Any] = ["display", "id", "mp", "path", "url", "virtual_machine"]
     bulk_update_data: ClassVar[Any] = {"read_only": True}
 
@@ -80,7 +82,8 @@ class GuestDeviceAPITest(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    model = GuestDevice
+    model: type[Model] = GuestDevice
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[Any] = ["display", "id", "index", "kind", "selector", "url", "virtual_machine"]
     bulk_update_data: ClassVar[Any] = {"mode": "0660"}
 
@@ -127,7 +130,8 @@ class GuestProfileAPITest(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    model = GuestProfile
+    model: type[Model] = GuestProfile
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[Any] = ["display", "guest_type", "id", "url", "virtual_machine", "vmid"]
     bulk_update_data: ClassVar[Any] = {"onboot": True}
 
@@ -197,7 +201,8 @@ class BackupJobAPITest(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    model = BackupJob
+    model: type[Model] = BackupJob
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["display", "id", "job_id", "node", "url"]
     bulk_update_data: ClassVar[dict[str, bool]] = {"enabled": False}
 
@@ -251,7 +256,8 @@ class PveStorageAPITest(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    model = PveStorage
+    model: type[Model] = PveStorage
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[list[str]] = ["display", "id", "node", "storage_id", "url"]
     bulk_update_data: ClassVar[dict[str, bool]] = {"enabled": False}
 
@@ -316,7 +322,8 @@ class GuestInterfaceConfigAPITest(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    model = GuestInterfaceConfig
+    model: type[Model] = GuestInterfaceConfig
+    create_data: ClassVar[list[dict[str, Any]]]
     brief_fields: ClassVar[Any] = ["bridge", "display", "gateway", "id", "interface", "url"]
     bulk_update_data: ClassVar[Any] = {"bridge": "vmbr9"}
 
