@@ -242,8 +242,7 @@ class BackupJobAPITest(
             guest_type="container",
             vmid=4242,
             node=job.node,
-            backup_job=job,
-        )
+        ).backup_jobs.add(job)
         url = self._get_detail_url(job)
         self.assertEqual(self.client.get(url, **self.header).data["vmids"], [4242])
         self.client.patch(url, {"vmids": [1, 2]}, format="json", **self.header)

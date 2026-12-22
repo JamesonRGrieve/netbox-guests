@@ -138,8 +138,8 @@ class GuestProfileFilterSetTest(TestCase):
             storage="local-zfs",
             onboot=True,
             protection=True,
-            backup_job=cls.job,
         )
+        cls.ct.backup_jobs.add(cls.job)
         cls.kvm = GuestProfile.objects.create(
             virtual_machine=make_vm("f-kvm"),
             guest_type="vm",
@@ -244,6 +244,17 @@ class BackupJobFilterSetTest(TestCase):
     def test_search(self) -> None:
         self.assertEqual(list(self._f({"q": "aaa"})), [self.a])
         self.assertEqual(list(self._f({"q": "weekly"})), [self.b])
+
+    def test_by_selection_compress_and_excluded_guest(self) -> None:
+        BackupJob.objects.filter(pk=self.b.pk).update(selection="all", compress="zstd", comment="offsite")
+        guest = GuestProfile.objects.create(
+            virtual_machine=make_vm("bj-excluded"), guest_type="container", vmid=8801, node=self.backup
+        )
+        self.b.excluded_guests.add(guest)
+        self.assertEqual(list(self._f({"selection": ["all"]})), [self.b])
+        self.assertEqual(list(self._f({"compress": ["zstd"]})), [self.b])
+        self.assertEqual(list(self._f({"excluded_guest_id": [guest.pk]})), [self.b])
+        self.assertEqual(list(self._f({"q": "offsite"})), [self.b])
 
 
 class PveStorageFilterSetTest(TestCase):

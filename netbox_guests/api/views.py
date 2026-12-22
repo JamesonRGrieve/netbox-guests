@@ -46,14 +46,16 @@ class GuestDeviceViewSet(NetBoxModelViewSet):
 
 class GuestProfileViewSet(NetBoxModelViewSet):
     queryset: RestrictedQuerySet[GuestProfile, GuestProfile] = GuestProfile.objects.prefetch_related(
-        "virtual_machine", "node", "sandbox_of", "backup_job", "tags"
+        "virtual_machine", "node", "sandbox_of", "backup_jobs__node", "tags"
     )
     serializer_class: type[BaseSerializer] | None = GuestProfileSerializer
     filterset_class = filtersets.GuestProfileFilterSet
 
 
 class BackupJobViewSet(NetBoxModelViewSet):
-    queryset: RestrictedQuerySet[BackupJob, BackupJob] = BackupJob.objects.prefetch_related("node", "guests", "tags")
+    queryset: RestrictedQuerySet[BackupJob, BackupJob] = BackupJob.objects.prefetch_related(
+        "node", "guests", "excluded_guests", "tags"
+    )
     serializer_class: type[BaseSerializer] | None = BackupJobSerializer
     filterset_class = filtersets.BackupJobFilterSet
 

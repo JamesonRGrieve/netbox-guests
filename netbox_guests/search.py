@@ -10,7 +10,7 @@ from .models import BackupJob, GuestDevice, GuestMount, PveStorage
 
 class BackupJobIndex(SearchIndex):
     model = BackupJob
-    fields: tuple[tuple[str, int], ...] = (("job_id", 100), ("description", 500))
+    fields: tuple[tuple[str, int], ...] = (("job_id", 100), ("comment", 500), ("description", 500))
     display_attrs: tuple[str, ...] = ("description",)
 
 

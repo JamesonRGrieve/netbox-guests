@@ -103,6 +103,48 @@ class BackupNotificationModeChoices(ChoiceSet):
     )
 
 
+class BackupSelectionChoices(ChoiceSet):
+    """Which guests a backup job backs up. PVE keeps exactly one of its ``vmid``, ``all`` and
+    ``pool`` keys on a job, so the three are one choice here."""
+
+    VMID = "vmid"
+    ALL = "all"
+    POOL = "pool"
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
+        (VMID, "Listed guests", "blue"),
+        (ALL, "All guests", "green"),
+        (POOL, "One pool", "purple"),
+    )
+
+
+class BackupCompressChoices(ChoiceSet):
+    """vzdump compression (PVE ``compress=``). ``0`` is none; ``1`` is PVE's old name for lzo."""
+
+    NONE = "0"
+    LEGACY = "1"
+    GZIP = "gzip"
+    LZO = "lzo"
+    ZSTD = "zstd"
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
+        (NONE, "None", "gray"),
+        (LEGACY, "Default (1)", "gray"),
+        (GZIP, "gzip", "blue"),
+        (LZO, "LZO", "blue"),
+        (ZSTD, "Zstandard", "green"),
+    )
+
+
+class BackupMailNotificationChoices(ChoiceSet):
+    """When the legacy sendmail path mails ``mailto`` (PVE ``mailnotification=``)."""
+
+    ALWAYS = "always"
+    FAILURE = "failure"
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
+        (ALWAYS, "Always", "gray"),
+        (FAILURE, "On failure", "red"),
+    )
+
+
 class PveStorageTypeChoices(ChoiceSet):
     """PVE storage backends a :class:`netbox_guests.models.PveStorage` row can declare (the
     ``type`` of ``/storage``). Only what the pipeline realizes is listed."""

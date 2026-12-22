@@ -5,6 +5,7 @@ from typing import Any
 
 from dcim.api.serializers import DeviceSerializer
 from ipam.api.serializers import IPAddressSerializer
+from netbox.api.fields import SerializedPKRelatedField
 from netbox.api.serializers import NetBoxModelSerializer
 from rest_framework import serializers
 from virtualization.api.serializers import (
@@ -12,6 +13,7 @@ from virtualization.api.serializers import (
     VMInterfaceSerializer,
 )
 
+from ..choices import BackupSelectionChoices
 from ..models import (
     BackupJob,
     GuestDevice,
@@ -19,6 +21,8 @@ from ..models import (
     GuestMount,
     GuestProfile,
     PveStorage,
+    guest_backup_errors,
+    job_exclusion_error,
 )
 
 
@@ -86,7 +90,17 @@ class BackupJobSerializer(NetBoxModelSerializer):
     vmids: serializers.Field[Any, Any, Any, Any] = serializers.ListField(
         child=serializers.IntegerField(),
         read_only=True,
-        help_text="Derived: the VMIDs of the guest profiles pointing at this job, ascending.",
+        help_text="Derived: the VMIDs of the guest profiles linked to this job, ascending. Empty unless "
+        "the selection is vmid.",
+    )
+    exclude: serializers.Field[Any, Any, Any, Any] = serializers.ListField(
+        child=serializers.IntegerField(),
+        read_only=True,
+        help_text="Derived: the VMIDs of the excluded guest profiles, ascending. Empty unless the selection is all.",
+    )
+    # Plain IDs: a nested GuestProfileSerializer here would make the two serializers refer to each other.
+    excluded_guests: Any = serializers.PrimaryKeyRelatedField(
+        queryset=GuestProfile.objects.all(), many=True, required=False
     )
 
     class Meta:
@@ -105,7 +119,40 @@ class BackupJobSerializer(NetBoxModelSerializer):
             "repeat_missed",
             "notification_mode",
             "pbs_change_detection_mode",
+            "selection",
+            "pool",
+            "excluded_guests",
             "vmids",
+            "exclude",
+            "dumpdir",
+            "tmpdir",
+            "run_on_node_only",
+            "comment",
+            "compress",
+            "zstd",
+            "pigz",
+            "bwlimit",
+            "ionice",
+            "lockwait",
+            "stopwait",
+            "stdexcludes",
+            "exclude_paths",
+            "remove",
+            "protected",
+            "prune_keep_all",
+            "prune_keep_last",
+            "prune_keep_hourly",
+            "prune_keep_daily",
+            "prune_keep_weekly",
+            "prune_keep_monthly",
+            "prune_keep_yearly",
+            "fleecing_enabled",
+            "fleecing_storage",
+            "performance_max_workers",
+            "performance_pbs_entries_max",
+            "mailto",
+            "mailnotification",
+            "script",
             "description",
             "tags",
             "custom_fields",
@@ -113,6 +160,17 @@ class BackupJobSerializer(NetBoxModelSerializer):
             "last_updated",
         )
         brief_fields: tuple[str, ...] = ("id", "url", "display", "node", "job_id")
+
+    def validate(self, data: dict[str, Any]) -> dict[str, Any]:
+        data = super().validate(data)
+        instance: BackupJob | None = self.instance
+        node = data.get("node", instance.node if instance is not None else None)
+        selection = data.get("selection", instance.selection if instance is not None else BackupSelectionChoices.VMID)
+        if "excluded_guests" in data and node is not None:
+            error = job_exclusion_error(node.pk, selection, data["excluded_guests"])
+            if error is not None:
+                raise serializers.ValidationError({"excluded_guests": error})
+        return data
 
 
 class PveStorageSerializer(NetBoxModelSerializer):
@@ -151,7 +209,9 @@ class GuestProfileSerializer(NetBoxModelSerializer):
     virtual_machine: VirtualMachineSerializer = VirtualMachineSerializer(nested=True)
     node: DeviceSerializer = DeviceSerializer(nested=True, required=False, allow_null=True)
     sandbox_of: VirtualMachineSerializer = VirtualMachineSerializer(nested=True, required=False, allow_null=True)
-    backup_job: BackupJobSerializer = BackupJobSerializer(nested=True, required=False, allow_null=True)
+    backup_jobs: Any = SerializedPKRelatedField(
+        queryset=BackupJob.objects.all(), serializer=BackupJobSerializer, nested=True, required=False, many=True
+    )
 
     class Meta:
         model = GuestProfile
@@ -170,7 +230,7 @@ class GuestProfileSerializer(NetBoxModelSerializer):
             "protection",
             "manage_journald",
             "sandbox_of",
-            "backup_job",
+            "backup_jobs",
             "description_template",
             "bao_secret_path",
             "has_admin_password",
@@ -199,6 +259,20 @@ class GuestProfileSerializer(NetBoxModelSerializer):
             "last_updated",
         )
         brief_fields: tuple[str, ...] = ("id", "url", "display", "virtual_machine", "guest_type", "vmid")
+
+    def validate(self, data: dict[str, Any]) -> dict[str, Any]:
+        data = super().validate(data)
+        instance: GuestProfile | None = self.instance
+        node = data.get("node", instance.node if instance is not None else None)
+        vmid = data.get("vmid", instance.vmid if instance is not None else None)
+        current_jobs = instance.backup_jobs.all() if instance is not None else ()
+        exclusions = instance.backup_exclusions.all() if instance is not None else ()
+        errors = guest_backup_errors(
+            node.pk if node is not None else None, vmid, data.get("backup_jobs", current_jobs), exclusions
+        )
+        if errors:
+            raise serializers.ValidationError(errors)
+        return data
 
 
 class GuestInterfaceConfigSerializer(NetBoxModelSerializer):

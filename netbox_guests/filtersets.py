@@ -12,7 +12,9 @@ from virtualization.models import VirtualMachine, VMInterface
 
 from .choices import (
     BackupChangeDetectionModeChoices,
+    BackupCompressChoices,
     BackupModeChoices,
+    BackupSelectionChoices,
     DeviceKindChoices,
     GuestTypeChoices,
     PveBiosChoices,
@@ -103,7 +105,7 @@ class GuestProfileFilterSet(NetBoxModelFilterSet):
         label="Sandbox of (ID)",
     )
     backup_job_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
-        field_name="backup_job",
+        field_name="backup_jobs",
         queryset=BackupJob.objects.all(),
         label="Backup job (ID)",
     )
@@ -167,14 +169,36 @@ class BackupJobFilterSet(NetBoxModelFilterSet):
     pbs_change_detection_mode: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(
         choices=BackupChangeDetectionModeChoices
     )
+    selection: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(choices=BackupSelectionChoices)
+    compress: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(choices=BackupCompressChoices)
+    excluded_guest_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="excluded_guests",
+        queryset=GuestProfile.objects.all(),
+        label="Excluded guest (ID)",
+    )
 
     class Meta:
         model = BackupJob
-        fields: tuple[str, ...] = ("id", "job_id", "storage", "schedule", "enabled", "repeat_missed")
+        fields: tuple[str, ...] = (
+            "id",
+            "job_id",
+            "storage",
+            "dumpdir",
+            "schedule",
+            "enabled",
+            "repeat_missed",
+            "pool",
+            "run_on_node_only",
+            "protected",
+            "fleecing_enabled",
+        )
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(
-            Q(job_id__icontains=value) | Q(storage__icontains=value) | Q(description__icontains=value)
+            Q(job_id__icontains=value)
+            | Q(storage__icontains=value)
+            | Q(comment__icontains=value)
+            | Q(description__icontains=value)
         )
 
 
