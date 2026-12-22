@@ -1,0 +1,22 @@
+{% load helpers %}
+{% load i18n %}
+<div class="card">
+  <h2 class="card-header">{{ section.title }}</h2>
+  {% if section.rows %}
+  <table class="table table-hover attr-table">
+    {% for row in section.rows %}
+    <tr>
+      <th scope="row">{{ row.label }}</th>
+      <td>
+        {% if row.kind == "object" %}{{ row.value|linkify|placeholder }}
+        {% elif row.kind == "bool" %}{% checkmark row.value %}
+        {% elif row.kind == "list" %}{{ row.value|join:", "|placeholder }}
+        {% else %}{{ row.value|placeholder }}{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="card-body text-muted">{% trans "Not set on this job, so PVE uses its defaults." %}</div>
+  {% endif %}
+</div>

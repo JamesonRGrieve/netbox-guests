@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
+from django.db.models import Model, QuerySet
+from django.http import HttpRequest
+from django.utils.translation import gettext_lazy as _
 from netbox.views import generic
 
 from . import filtersets, forms, models, tables
-from .detail import GenericDetailView
+from .choices import BackupSelectionChoices
+from .detail import GenericDetailView, field_label
 
 
 class GuestMountView(GenericDetailView):
@@ -84,8 +88,92 @@ class GuestProfileBulkDeleteView(generic.BulkDeleteView):
     table = tables.GuestProfileTable
 
 
+# What a backup job's page groups its fields under, in page order: the first two sections go in the
+# left column, the rest in the right. The flag marks optional vzdump settings: only those the job
+# sets are shown, since an unset one falls to PVE's default.
+BACKUP_JOB_SECTIONS: tuple[tuple[object, tuple[str, ...], bool], ...] = (
+    (
+        _("Job"),
+        ("node", "job_id", "enabled", "schedule", "repeat_missed", "storage", "mode", "comment", "description"),
+        False,
+    ),
+    (_("Which guests"), ("selection", "pool", "run_on_node_only"), False),
+    (
+        _("Retention"),
+        (
+            "remove",
+            "protected",
+            "prune_keep_all",
+            "prune_keep_last",
+            "prune_keep_hourly",
+            "prune_keep_daily",
+            "prune_keep_weekly",
+            "prune_keep_monthly",
+            "prune_keep_yearly",
+        ),
+        True,
+    ),
+    (_("Notification"), ("notification_mode", "mailto", "mailnotification", "notes_template"), True),
+    (
+        _("Output and tuning"),
+        (
+            "dumpdir",
+            "tmpdir",
+            "compress",
+            "zstd",
+            "pigz",
+            "bwlimit",
+            "ionice",
+            "lockwait",
+            "stopwait",
+            "stdexcludes",
+            "exclude_paths",
+            "fleecing_enabled",
+            "fleecing_storage",
+            "performance_max_workers",
+            "performance_pbs_entries_max",
+            "pbs_change_detection_mode",
+            "script",
+        ),
+        True,
+    ),
+)
+
+
+def backup_job_guests(job: models.BackupJob, user: Any) -> tuple[QuerySet[Any], QuerySet[Any]]:
+    """The guest profiles ``job`` backs up and those it leaves out, limited to what ``user`` may see.
+
+    A job lists its guests, backs up every guest on its node but the excluded ones, or backs up one
+    PVE pool on its node.
+    """
+    profiles = models.GuestProfile.objects.restrict(user, "view").select_related("virtual_machine")
+    excluded = profiles.filter(backup_exclusions=job)
+    if job.selection == BackupSelectionChoices.VMID:
+        included = profiles.filter(backup_jobs=job)
+    elif job.selection == BackupSelectionChoices.ALL:
+        included = profiles.filter(node_id=job.node_id).exclude(backup_exclusions=job)
+    else:
+        included = profiles.filter(node_id=job.node_id, pool=job.pool)
+    return included.order_by("vmid"), excluded.order_by("vmid")
+
+
 class BackupJobView(GenericDetailView):
     queryset: Any = models.BackupJob.objects.all()
+
+    def get_extra_context(self, request: HttpRequest, instance: Model) -> dict[str, object]:
+        context = super().get_extra_context(request, instance)
+        rows = cast("list[dict[str, object]]", context["detail_rows"])
+        by_label = {row["label"]: row for row in rows}
+        opts = models.BackupJob._meta
+        sections: list[dict[str, object]] = []
+        for title, names, only_set in BACKUP_JOB_SECTIONS:
+            shown = [by_label[field_label(str(opts.get_field(name).verbose_name))] for name in names]
+            if only_set:
+                shown = [row for row in shown if row["value"] not in (None, "", [])]
+            sections.append({"title": title, "rows": shown})
+        included, excluded = backup_job_guests(cast("models.BackupJob", instance), request.user)
+        context.update(sections=sections, included_guests=included, excluded_guests=excluded)
+        return context
 
 
 class BackupJobListView(generic.ObjectListView):
