@@ -100,7 +100,7 @@ NetBox holds the structure; OpenBao holds the secret.
 | `migrations/0010_pvestorage.py` | `PveStorage` table + unique `(node, storage_id)`; purely additive |
 | `api/serializers.py`, `api/views.py`, `api/urls.py` | REST API (`NetBoxModelViewSet`) — endpoints `/api/plugins/guests/{mounts,devices,profiles,interface-configs,backup-jobs,storages}/`; `backup-jobs` exposes the derived, read-only `vmids` |
 | `filtersets.py` | `NetBoxModelFilterSet`: `virtual_machine_id`/`virtual_machine`, `mp`, `read_only`, search |
-| `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI layer (generic NetBox views; no custom templates) |
+| `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI layer (generic NetBox views; `detail.py`'s shared detail page, except BackupJob's own `backupjob.html`: fields in cards, unset vzdump settings left out, and the guests the job backs up) |
 | `graphql/__init__.py` | placeholder (no bespoke GraphQL type; `NetBoxModel` still exposes auto GraphQL) |
 
 ### Models — the guest SoT

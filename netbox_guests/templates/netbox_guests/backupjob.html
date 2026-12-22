@@ -1,0 +1,47 @@
+{% extends 'generic/object.html' %}
+{% load helpers %}
+{% load i18n %}
+{% comment %}
+  A backup job's page: its fields grouped as PVE's backup dialog groups them, and the guests it backs
+  up. Optional vzdump settings show only what the job sets; the rest falls to PVE's defaults.
+{% endcomment %}
+{% block head %}
+{{ block.super }}
+<style>.page-header, .attr-table td { overflow-wrap: anywhere; }</style>
+{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-12 col-xl-6">
+    {% for section in sections|slice:":2" %}{% include 'netbox_guests/inc/backupjob_section.html' %}{% endfor %}
+    <div class="card">
+      <h2 class="card-header">{% trans "Guests backed up" %} <span class="badge text-bg-secondary">{{ included_guests|length }}</span></h2>
+      {% if object.selection == "pool" %}<div class="card-body pb-0 text-muted small">{% blocktrans with pool=object.pool %}Guests on this node in pool {{ pool }}, as recorded in NetBox.{% endblocktrans %}</div>{% endif %}
+      <table class="table table-hover attr-table">
+        {% for profile in included_guests %}
+        <tr><td>{{ profile.virtual_machine|linkify }}</td><td class="text-end">{{ profile.vmid|placeholder }}</td></tr>
+        {% empty %}
+        <tr><td class="text-muted">{% trans "No guest is backed up by this job." %}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% if object.selection == "all" %}
+    <div class="card">
+      <h2 class="card-header">{% trans "Guests left out" %} <span class="badge text-bg-secondary">{{ excluded_guests|length }}</span></h2>
+      <table class="table table-hover attr-table">
+        {% for profile in excluded_guests %}
+        <tr><td>{{ profile.virtual_machine|linkify }}</td><td class="text-end">{{ profile.vmid|placeholder }}</td></tr>
+        {% empty %}
+        <tr><td class="text-muted">{% trans "No guest is left out." %}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endif %}
+    {% include 'inc/panels/tags.html' %}
+  </div>
+  <div class="col-12 col-xl-6">
+    {% for section in sections|slice:"2:" %}{% include 'netbox_guests/inc/backupjob_section.html' %}{% endfor %}
+    {% include 'inc/panels/custom_fields.html' %}
+    {% if detail_has_comments %}{% include 'inc/panels/comments.html' %}{% endif %}
+  </div>
+</div>
+{% endblock %}
