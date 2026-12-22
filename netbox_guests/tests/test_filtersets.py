@@ -247,6 +247,7 @@ class BackupJobFilterSetTest(TestCase):
 
     def test_by_selection_compress_and_excluded_guest(self) -> None:
         BackupJob.objects.filter(pk=self.b.pk).update(selection="all", compress="zstd", comment="offsite")
+        self.b.refresh_from_db()  # the exclusion backstop reads the job's selection from this instance
         guest = GuestProfile.objects.create(
             virtual_machine=make_vm("bj-excluded"), guest_type="container", vmid=8801, node=self.backup
         )

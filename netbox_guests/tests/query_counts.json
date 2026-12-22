@@ -1,8 +1,8 @@
 {
-  "backupjob:api_list_objects": 16,
+  "backupjob:api_list_objects": 17,
   "guestdevice:api_list_objects": 13,
   "guestinterfaceconfig:api_list_objects": 14,
   "guestmount:api_list_objects": 13,
-  "guestprofile:api_list_objects": 14,
+  "guestprofile:api_list_objects": 15,
   "pvestorage:api_list_objects": 14
 }

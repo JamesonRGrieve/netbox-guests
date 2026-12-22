@@ -232,7 +232,7 @@ class BackupLinkRulesTest(TestCase):
         away = make_profile("ct-away", self.backup, 202)
         self.assertIsNone(job_exclusion_error(self.core.pk, ALL, [here]))
         self.assertIsNone(job_exclusion_error(self.core.pk, ALL, []))
-        self.assertIn("not", job_exclusion_error(self.core.pk, ALL, [here, away]) or "")
+        self.assertIn("must run on this guest's node", job_exclusion_error(self.core.pk, ALL, [here, away]) or "")
         self.assertIn("only a job that backs up all", job_exclusion_error(self.core.pk, POOL, [here]) or "")
 
 
@@ -313,7 +313,7 @@ class BackupFormTest(TestCase):
     def test_profile_form_without_a_node(self) -> None:
         form = self._profile_form(vmid=401, node="", backup_jobs=[self.listing.pk])
         self.assertFalse(form.is_valid())
-        self.assertIn("must run on this guest's node", str(form.errors["backup_jobs"]))
+        self.assertIn("must run on this guest's node", form.errors["backup_jobs"][0])
 
     def test_profile_form_checks_existing_exclusions(self) -> None:
         profile = make_profile("ct-excl", self.core, 402)
