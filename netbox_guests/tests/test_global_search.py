@@ -3,12 +3,21 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from django.apps import apps
 from django.db import models
 from django.test import SimpleTestCase
 from netbox.search import get_indexer
 
 from netbox_guests import search
+
+# Field types NetBox indexes as text: an address field is cached as its string, so a search for the address finds it.
+SEARCHABLE_FIELDS: tuple[type[models.Field[Any, Any]], ...] = (
+    models.CharField,
+    models.TextField,
+    models.GenericIPAddressField,
+)
 
 # Models with no text of their own to find them by (links, settings, readings).
 UNINDEXED: frozenset[str] = frozenset({"GuestInterfaceConfig", "GuestProfile"})
@@ -25,7 +34,7 @@ class SearchIndexTest(SimpleTestCase):
             self.assertTrue(index.fields)
             for name, weight in index.fields:
                 with self.subTest(index=index.__name__, field=name):
-                    self.assertIsInstance(index.model._meta.get_field(name), (models.CharField, models.TextField))
+                    self.assertIsInstance(index.model._meta.get_field(name), SEARCHABLE_FIELDS)
                     self.assertGreater(weight, 0)
             for name in index.display_attrs:
                 with self.subTest(index=index.__name__, attr=name):
