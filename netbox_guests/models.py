@@ -10,8 +10,9 @@ needs that core does not carry:
 * :class:`GuestInterfaceConfig` -- OneToOne per NIC: bridge + explicit gateway, the only two
   per-interface facts with no native home.
 * :class:`GuestMount` / :class:`GuestDevice` -- the repeating structures (``mpN``, ``devN``).
-* :class:`BackupJob` -- a PVE scheduled vzdump job on one node. Its guest list is derived from the
-  profiles that point at it (``GuestProfile.backup_job``), never typed.
+* :class:`BackupJob` -- a PVE scheduled vzdump job on one node, every key of
+  ``/cluster/backup``. Its guest list is derived from the profiles linked to it
+  (``GuestProfile.backup_jobs``) or from the profiles it excludes, never typed.
 * :class:`PveStorage` -- a storage definition on one node (``/storage/<storage_id>``), today a
   Proxmox Backup Server datastore that backup jobs write to.
 
@@ -20,22 +21,29 @@ Secrets are never stored: only an OpenBao path and ``has_*`` existence flags.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.db.models import ProtectedError
+from django.db.models.signals import m2m_changed, pre_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from netbox.models import NetBoxModel
 
 if TYPE_CHECKING:
-    from django.db.models.manager import RelatedManager
+    from django.db.models.manager import ManyToManyRelatedManager
 
 from .choices import (
     BackupChangeDetectionModeChoices,
+    BackupCompressChoices,
+    BackupMailNotificationChoices,
     BackupModeChoices,
     BackupNotificationModeChoices,
+    BackupSelectionChoices,
     DeviceKindChoices,
     GuestTypeChoices,
     LxcFeatureChoices,
@@ -174,12 +182,17 @@ class GuestDevice(NetBoxModel):
 
 class BackupJob(NetBoxModel):
     """A PVE scheduled backup job (``/cluster/backup/<job_id>``): when, where and how vzdump backs
-    up a set of guests on one node.
+    up a set of guests on one node. Every key PVE stores on a job has a field here (PVE 9.2); the
+    legacy ``starttime``/``dow`` are not kept because PVE turns them into ``schedule``.
 
-    The guest list is NOT a column. It is derived from the :class:`GuestProfile` rows whose
-    ``backup_job`` points here (:attr:`vmids`), so adding a guest to backups is a property of the
-    guest, and a list typed by hand can never drift from the guests that exist. ``node`` scopes the
-    job: each PVE host is its own cluster, so a job only ever backs up that node's guests."""
+    ``selection`` says which guests: the profiles linked to the job (:attr:`vmids`), every guest
+    on the node but the excluded profiles (:attr:`exclude`), or one PVE ``pool``. Neither list is a
+    column, so a list typed by hand can never drift from the guests that exist, and a guest can be
+    in several jobs. ``node`` scopes the job: each PVE host is its own cluster, so a job only ever
+    backs up that node's guests.
+
+    An optional field left empty (blank or null) is not set on PVE, which then uses its own
+    default."""
 
     node: models.ForeignKey[Any] = models.ForeignKey(
         "dcim.Device",
@@ -192,7 +205,9 @@ class BackupJob(NetBoxModel):
         help_text="PVE job id (the /cluster/backup/<id> key), e.g. backup-2db1d3a9-96c6.",
     )
     storage: models.CharField[str] = models.CharField(
-        max_length=255, help_text="PVE storage the backups are written to."
+        max_length=255,
+        blank=True,
+        help_text="PVE storage the backups are written to. Set this or a dump directory, not both.",
     )
     schedule: models.CharField[str] = models.CharField(
         max_length=128,
@@ -229,6 +244,171 @@ class BackupJob(NetBoxModel):
         help_text="How container backups to PBS find changed files; blank keeps PVE's default (legacy). "
         "metadata reuses unchanged files from the previous snapshot.",
     )
+    selection: models.CharField[str] = models.CharField(
+        max_length=8,
+        choices=BackupSelectionChoices,
+        default=BackupSelectionChoices.VMID,
+        db_default=BackupSelectionChoices.VMID,
+        help_text="Which guests: those linked to the job (PVE vmid), every guest on the node but the "
+        "excluded ones (all), or one PVE pool (pool).",
+    )
+    pool: models.CharField[str] = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="The PVE pool backed up. Set exactly when the selection is one pool.",
+    )
+    excluded_guests: models.ManyToManyField[GuestProfile, Any] = models.ManyToManyField(
+        "netbox_guests.GuestProfile",
+        blank=True,
+        related_name="backup_exclusions",
+        help_text="Guests a job that backs up all guests leaves out (PVE exclude).",
+    )
+    run_on_node_only: models.BooleanField[bool] = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Set PVE's node key to this node, so the job runs only there.",
+    )
+    comment: models.CharField[str] = models.CharField(
+        max_length=512,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="The job's comment in PVE.",
+    )
+    dumpdir: models.CharField[str] = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="dump directory",
+        help_text="Directory the backups are written to, instead of a storage.",
+    )
+    tmpdir: models.CharField[str] = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="temporary directory",
+        help_text="Directory for temporary files.",
+    )
+    compress: models.CharField[str] = models.CharField(
+        max_length=8,
+        choices=BackupCompressChoices,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Compression; blank keeps PVE's default (none).",
+    )
+    zstd: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Zstandard threads; 0 uses half the node's cores."
+    )
+    pigz: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="pigz threads for gzip; 0 uses gzip itself, 1 half the cores."
+    )
+    bwlimit: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="bandwidth limit", help_text="I/O bandwidth limit in KiB/s; 0 is none."
+    )
+    ionice: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MaxValueValidator(8)],
+        verbose_name="I/O priority",
+        help_text="I/O priority, 0-8 (8 is idle).",
+    )
+    lockwait: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="lock wait", help_text="Minutes to wait for the global lock."
+    )
+    stopwait: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="stop wait", help_text="Minutes to wait for a guest to stop."
+    )
+    stdexcludes: models.BooleanField[bool | None] = models.BooleanField(
+        null=True,
+        blank=True,
+        verbose_name="standard excludes",
+        help_text="Leave out temporary and log files.",
+    )
+    exclude_paths: ArrayField[list[str]] = ArrayField(
+        models.CharField(max_length=255),
+        blank=True,
+        default=list,
+        help_text="Paths or patterns left out of container backups (PVE exclude-path).",
+    )
+    remove: models.BooleanField[bool | None] = models.BooleanField(
+        null=True, blank=True, help_text="Prune old backups by the keep settings."
+    )
+    protected: models.BooleanField[bool | None] = models.BooleanField(
+        null=True, blank=True, help_text="Mark each backup protected."
+    )
+    prune_keep_all: models.BooleanField[bool | None] = models.BooleanField(
+        null=True, blank=True, help_text="Keep every backup. Not with a keep count."
+    )
+    prune_keep_last: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Keep the last N backups."
+    )
+    prune_keep_hourly: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Keep the last backup of each of the last N hours."
+    )
+    prune_keep_daily: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Keep the last backup of each of the last N days."
+    )
+    prune_keep_weekly: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Keep the last backup of each of the last N weeks."
+    )
+    prune_keep_monthly: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Keep the last backup of each of the last N months."
+    )
+    prune_keep_yearly: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Keep the last backup of each of the last N years."
+    )
+    fleecing_enabled: models.BooleanField[bool | None] = models.BooleanField(
+        null=True, blank=True, help_text="Cache changed VM blocks on a fleecing storage during the backup."
+    )
+    fleecing_storage: models.CharField[str] = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="PVE storage for fleecing images. Needed when fleecing is on.",
+    )
+    performance_max_workers: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(256)],
+        help_text="VM I/O workers at once, 1-256.",
+    )
+    performance_pbs_entries_max: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        verbose_name="performance PBS entries max",
+        help_text="Container entries held in memory at once when backing up to PBS.",
+    )
+    mailto: models.CharField[str] = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="mail to",
+        help_text="Addresses or users the legacy sendmail path mails, comma-separated.",
+    )
+    mailnotification: models.CharField[str] = models.CharField(
+        max_length=8,
+        choices=BackupMailNotificationChoices,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="mail notification",
+        help_text="When the legacy sendmail path mails; blank keeps PVE's default (always).",
+    )
+    script: models.CharField[str] = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Hook script path on the node.",
+    )
     description: models.CharField[str] = models.CharField(max_length=255, blank=True)
 
     class Meta:
@@ -242,8 +422,10 @@ class BackupJob(NetBoxModel):
         )
 
     if TYPE_CHECKING:
-        guests: RelatedManager[GuestProfile]
+        guests: ManyToManyRelatedManager[GuestProfile, Any, Any]
         node_id: int
+
+        def get_selection_display(self) -> str: ...
 
     def __str__(self) -> str:
         return f"{self.node}: {self.job_id}"
@@ -251,10 +433,91 @@ class BackupJob(NetBoxModel):
     def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:backupjob", args=[self.pk])
 
+    def clean(self) -> None:
+        super().clean()
+        errors: dict[str, str] = {}
+        if bool(self.storage) == bool(self.dumpdir):
+            errors["storage"] = "Set exactly one of storage and dump directory."
+        if (self.selection == BackupSelectionChoices.POOL) != bool(self.pool):
+            errors["pool"] = "Set a pool exactly when the selection is one pool."
+        if self.fleecing_enabled and not self.fleecing_storage:
+            errors["fleecing_storage"] = "Fleecing needs a storage."
+        if self.prune_keep_all and any(getattr(self, name) is not None for name in PRUNE_KEEP_COUNTS):
+            errors["prune_keep_all"] = "Keep all cannot be combined with a keep count."
+        if errors:
+            raise ValidationError(errors)
+
     @property
     def vmids(self) -> list[int]:
-        """The VMIDs this job backs up, ascending: every profile pointing here that has a VMID."""
+        """The VMIDs a listed-guests job backs up, ascending: every linked profile with a VMID.
+        Empty for any other selection, whatever is still linked."""
+        if self.selection != BackupSelectionChoices.VMID:
+            return []
         return sorted(self.guests.filter(vmid__isnull=False).values_list("vmid", flat=True))
+
+    @property
+    def exclude(self) -> list[int]:
+        """The VMIDs an all-guests job leaves out, ascending. Empty for any other selection."""
+        if self.selection != BackupSelectionChoices.ALL:
+            return []
+        return sorted(self.excluded_guests.filter(vmid__isnull=False).values_list("vmid", flat=True))
+
+
+# The prune-backups counts besides keep-all, in PVE's order.
+PRUNE_KEEP_COUNTS: tuple[str, ...] = (
+    "prune_keep_last",
+    "prune_keep_hourly",
+    "prune_keep_daily",
+    "prune_keep_weekly",
+    "prune_keep_monthly",
+    "prune_keep_yearly",
+)
+
+_WRONG_SELECTION: dict[str, str] = {
+    BackupSelectionChoices.VMID: "only a job with listed guests lists a guest.",
+    BackupSelectionChoices.ALL: "only a job that backs up all guests excludes one.",
+}
+
+
+def backup_link_error(
+    guest_node_id: int | None, vmid: int | None, job_node_id: int, job_selection: str, wanted: str
+) -> str | None:
+    """Why a guest cannot be linked to a job as a listed guest (``wanted`` = vmid) or an
+    exclusion (``wanted`` = all), or None. PVE names guests by VMID and a job runs on one node."""
+    if job_selection != wanted:
+        return _WRONG_SELECTION[wanted]
+    if vmid is None:
+        return "Set vmid: a backup job selects guests by VMID."
+    if job_node_id != guest_node_id:
+        return "The backup job must run on this guest's node."
+    return None
+
+
+def guest_backup_errors(
+    node_id: int | None, vmid: int | None, jobs: Iterable[BackupJob], exclusions: Iterable[BackupJob]
+) -> dict[str, str]:
+    """The first problem with a guest's backup links, keyed by field: ``backup_jobs`` for the jobs
+    listing it, ``vmid`` for the jobs excluding it (they are edited on the job)."""
+    errors: dict[str, str] = {}
+    for field, wanted, linked in (
+        ("backup_jobs", BackupSelectionChoices.VMID, jobs),
+        ("vmid", BackupSelectionChoices.ALL, exclusions),
+    ):
+        for job in linked:
+            error = backup_link_error(node_id, vmid, job.node_id, job.selection, wanted)
+            if error is not None:
+                errors[field] = f"{job.job_id}: {error}"
+                break
+    return errors
+
+
+def job_exclusion_error(node_id: int, selection: str, profiles: Iterable[GuestProfile]) -> str | None:
+    """The first excluded profile a job cannot exclude, as a message, or None."""
+    for profile in profiles:
+        error = backup_link_error(profile.node_id, profile.vmid, node_id, selection, BackupSelectionChoices.ALL)
+        if error is not None:
+            return f"{profile}: {error}"
+    return None
 
 
 class PveStorage(NetBoxModel):
@@ -403,14 +666,12 @@ class GuestProfile(NetBoxModel):
         related_name="sandbox_guests",
         help_text="The production guest this one is a sandbox copy of. Set only on sandbox guests.",
     )
-    backup_job: models.ForeignKey[Any | None] = models.ForeignKey(
+    backup_jobs: models.ManyToManyField[BackupJob, Any] = models.ManyToManyField(
         "netbox_guests.BackupJob",
-        on_delete=models.PROTECT,
-        null=True,
         blank=True,
         related_name="guests",
-        help_text="The scheduled backup job on this guest's node that backs it up. PROTECT: a job "
-        "is only deleted once no guest relies on it.",
+        help_text="The scheduled backup jobs on this guest's node that list it. A job that backs up all "
+        "guests needs no link. A job is only deleted once no guest is linked to it.",
     )
     description_template: models.TextField[str] = models.TextField(
         blank=True,
@@ -514,8 +775,8 @@ class GuestProfile(NetBoxModel):
     if TYPE_CHECKING:
         virtual_machine_id: int
         sandbox_of_id: int | None
-        backup_job_id: int | None
         node_id: int | None
+        backup_exclusions: ManyToManyRelatedManager[BackupJob, Any, Any]
 
         def get_guest_type_display(self) -> str: ...
 
@@ -564,12 +825,6 @@ class GuestProfile(NetBoxModel):
             raise ValidationError({"balloon": f"Cannot exceed the VM's memory ({memory} MiB)."})
         if self.sandbox_of_id and self.sandbox_of_id == self.virtual_machine_id:
             raise ValidationError({"sandbox_of": "A guest cannot be a sandbox of itself."})
-        if self.backup_job_id:
-            if self.vmid is None:
-                raise ValidationError({"backup_job": "Set vmid: a backup job selects guests by VMID."})
-            job = self.backup_job
-            if job is not None and job.node_id != self.node_id:
-                raise ValidationError({"backup_job": "The backup job must run on this guest's node."})
 
 
 class GuestInterfaceConfig(NetBoxModel):
@@ -603,3 +858,42 @@ class GuestInterfaceConfig(NetBoxModel):
 
     def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_guests:guestinterfaceconfig", args=[self.pk])
+
+
+@receiver(pre_delete, sender=BackupJob)
+def _protect_linked_backup_job(sender: object, instance: BackupJob, **kwargs: object) -> None:
+    """A job is only deleted once no guest is linked to it (what PROTECT did for the old FK)."""
+    del sender, kwargs
+    guests = list(instance.guests.all())
+    if guests:
+        raise ProtectedError("A backup job is only deleted once no guest is linked to it.", set(guests))
+
+
+@receiver(m2m_changed, sender=GuestProfile.backup_jobs.through)
+def _check_listed_guests(
+    sender: object, instance: Any, action: str, reverse: bool, pk_set: set[int] | None, **kwargs: object
+) -> None:
+    """Backstop for links written past the form and the API (the ORM, a seeder)."""
+    del sender, kwargs
+    if action != "post_add":
+        return
+    profiles = GuestProfile.objects.filter(pk__in=pk_set or ()) if reverse else [instance]
+    for profile in profiles:
+        errors = guest_backup_errors(profile.node_id, profile.vmid, profile.backup_jobs.all(), ())
+        if errors:
+            raise ValidationError(errors)
+
+
+@receiver(m2m_changed, sender=BackupJob.excluded_guests.through)
+def _check_excluded_guests(
+    sender: object, instance: Any, action: str, reverse: bool, pk_set: set[int] | None, **kwargs: object
+) -> None:
+    """Backstop for exclusions written past the form and the API."""
+    del sender, kwargs
+    if action != "post_add":
+        return
+    jobs = BackupJob.objects.filter(pk__in=pk_set or ()) if reverse else [instance]
+    for job in jobs:
+        error = job_exclusion_error(job.node_id, job.selection, job.excluded_guests.all())
+        if error is not None:
+            raise ValidationError({"excluded_guests": error})

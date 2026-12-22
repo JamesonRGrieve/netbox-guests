@@ -80,7 +80,7 @@ class GuestProfileTable(NetBoxTable):
     guest_type: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
     node: tables.Column = tables.Column(linkify=True)
     sandbox_of: tables.Column = tables.Column(linkify=True)
-    backup_job: tables.Column = tables.Column(linkify=True)
+    backup_jobs: columns.ManyToManyColumn = columns.ManyToManyColumn(linkify_item=True)
     onboot: columns.BooleanColumn = columns.BooleanColumn()
     start: columns.BooleanColumn = columns.BooleanColumn()
     protection: columns.BooleanColumn = columns.BooleanColumn()
@@ -108,7 +108,7 @@ class GuestProfileTable(NetBoxTable):
             "protection",
             "manage_journald",
             "sandbox_of",
-            "backup_job",
+            "backup_jobs",
             "swap",
             "unprivileged",
             "features",
@@ -152,6 +152,12 @@ class BackupJobTable(NetBoxTable):
         verbose_name="PBS change detection"
     )
     vmids: tables.Column = tables.Column(verbose_name="VMIDs", orderable=False)
+    selection: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    excluded_vmids: tables.Column = tables.Column(accessor="exclude", verbose_name="Excluded VMIDs", orderable=False)
+    compress: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    run_on_node_only: columns.BooleanColumn = columns.BooleanColumn()
+    protected: columns.BooleanColumn = columns.BooleanColumn()
+    fleecing_enabled: columns.BooleanColumn = columns.BooleanColumn()
     tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:backupjob_list")
 
     class Meta(NetBoxTable.Meta):
@@ -169,15 +175,37 @@ class BackupJobTable(NetBoxTable):
             "repeat_missed",
             "notification_mode",
             "pbs_change_detection_mode",
+            "selection",
+            "pool",
             "vmids",
+            "excluded_vmids",
+            "dumpdir",
+            "run_on_node_only",
+            "comment",
+            "compress",
+            "protected",
+            "fleecing_enabled",
+            "fleecing_storage",
             "description",
             "tags",
             "created",
             "last_updated",
         )
-        default_columns: Sequence[str] = ("node", "job_id", "storage", "schedule", "mode", "enabled", "vmids")
+        default_columns: Sequence[str] = (
+            "node",
+            "job_id",
+            "storage",
+            "schedule",
+            "mode",
+            "enabled",
+            "selection",
+            "vmids",
+        )
 
     def render_vmids(self, value: Iterable[Any]) -> str:
+        return ", ".join(str(v) for v in value) or "—"
+
+    def render_excluded_vmids(self, value: Iterable[Any]) -> str:
         return ", ".join(str(v) for v in value) or "—"
 
 

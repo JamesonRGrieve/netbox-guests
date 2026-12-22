@@ -17,6 +17,7 @@ from virtualization.models import VirtualMachine, VMInterface
 
 from .choices import (
     BackupModeChoices,
+    BackupSelectionChoices,
     DeviceKindChoices,
     GuestTypeChoices,
     PveBiosChoices,
@@ -29,6 +30,8 @@ from .models import (
     GuestMount,
     GuestProfile,
     PveStorage,
+    guest_backup_errors,
+    job_exclusion_error,
 )
 
 
@@ -110,8 +113,11 @@ class GuestProfileForm(NetBoxModelForm):
     virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all())
     node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all(), required=False)
     sandbox_of: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all(), required=False)
-    backup_job: DynamicModelChoiceField = DynamicModelChoiceField(
-        queryset=BackupJob.objects.all(), required=False, query_params={"node_id": "$node"}
+    backup_jobs: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
+        queryset=BackupJob.objects.all(),
+        required=False,
+        query_params={"node_id": "$node", "selection": "vmid"},
+        label="Backup jobs",
     )
 
     fieldsets: Any = (
@@ -126,7 +132,7 @@ class GuestProfileForm(NetBoxModelForm):
             "start",
             "protection",
             "manage_journald",
-            "backup_job",
+            "backup_jobs",
             name="Guest",
         ),
         FieldSet("swap", "unprivileged", "features", "ostemplate", name="Container (LXC)"),
@@ -167,7 +173,7 @@ class GuestProfileForm(NetBoxModelForm):
             "start",
             "protection",
             "manage_journald",
-            "backup_job",
+            "backup_jobs",
             "swap",
             "unprivileged",
             "features",
@@ -194,6 +200,18 @@ class GuestProfileForm(NetBoxModelForm):
             "tags",
         )
 
+    def clean(self) -> dict[str, Any]:
+        super().clean()
+        data = self.cleaned_data
+        node = data.get("node")
+        exclusions = self.instance.backup_exclusions.all() if self.instance.pk is not None else ()
+        errors = guest_backup_errors(
+            node.pk if node is not None else None, data.get("vmid"), data.get("backup_jobs") or (), exclusions
+        )
+        for field, message in errors.items():
+            self.add_error(field, message)
+        return data
+
 
 class GuestProfileFilterForm(NetBoxModelFilterSetForm):
     model = GuestProfile
@@ -217,10 +235,70 @@ class GuestProfileFilterForm(NetBoxModelFilterSetForm):
 
 class BackupJobForm(NetBoxModelForm):
     node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all())
+    excluded_guests: DynamicModelMultipleChoiceField = DynamicModelMultipleChoiceField(
+        queryset=GuestProfile.objects.all(),
+        required=False,
+        query_params={"node_id": "$node"},
+        label="Excluded guests",
+    )
 
     fieldsets: Any = (
-        FieldSet("node", "job_id", "storage", "schedule", "mode", "enabled", "description", name="Backup job"),
-        FieldSet("notes_template", "repeat_missed", "notification_mode", "pbs_change_detection_mode", name="Options"),
+        FieldSet(
+            "node",
+            "job_id",
+            "storage",
+            "dumpdir",
+            "schedule",
+            "mode",
+            "enabled",
+            "run_on_node_only",
+            "comment",
+            "description",
+            name="Backup job",
+        ),
+        FieldSet("selection", "pool", "excluded_guests", name="Guests"),
+        FieldSet(
+            "notes_template",
+            "repeat_missed",
+            "notification_mode",
+            "mailto",
+            "mailnotification",
+            "pbs_change_detection_mode",
+            "protected",
+            name="Options",
+        ),
+        FieldSet(
+            "remove",
+            "prune_keep_all",
+            "prune_keep_last",
+            "prune_keep_hourly",
+            "prune_keep_daily",
+            "prune_keep_weekly",
+            "prune_keep_monthly",
+            "prune_keep_yearly",
+            name="Retention",
+        ),
+        FieldSet(
+            "compress",
+            "zstd",
+            "pigz",
+            "bwlimit",
+            "ionice",
+            "lockwait",
+            "stopwait",
+            "tmpdir",
+            "stdexcludes",
+            "exclude_paths",
+            "script",
+            name="How vzdump runs",
+        ),
+        FieldSet(
+            "fleecing_enabled",
+            "fleecing_storage",
+            "performance_max_workers",
+            "performance_pbs_entries_max",
+            name="Fleecing and performance",
+        ),
     )
 
     class Meta:
@@ -229,16 +307,59 @@ class BackupJobForm(NetBoxModelForm):
             "node",
             "job_id",
             "storage",
+            "dumpdir",
             "schedule",
             "mode",
             "enabled",
+            "run_on_node_only",
+            "comment",
+            "selection",
+            "pool",
+            "excluded_guests",
             "notes_template",
             "repeat_missed",
             "notification_mode",
+            "mailto",
+            "mailnotification",
             "pbs_change_detection_mode",
+            "protected",
+            "remove",
+            "prune_keep_all",
+            "prune_keep_last",
+            "prune_keep_hourly",
+            "prune_keep_daily",
+            "prune_keep_weekly",
+            "prune_keep_monthly",
+            "prune_keep_yearly",
+            "compress",
+            "zstd",
+            "pigz",
+            "bwlimit",
+            "ionice",
+            "lockwait",
+            "stopwait",
+            "tmpdir",
+            "stdexcludes",
+            "exclude_paths",
+            "script",
+            "fleecing_enabled",
+            "fleecing_storage",
+            "performance_max_workers",
+            "performance_pbs_entries_max",
             "description",
             "tags",
         )
+
+    def clean(self) -> dict[str, Any]:
+        super().clean()
+        data = self.cleaned_data
+        node = data.get("node")
+        excluded = data.get("excluded_guests") or ()
+        if node is not None:
+            error = job_exclusion_error(node.pk, data.get("selection") or BackupSelectionChoices.VMID, excluded)
+            if error is not None:
+                self.add_error("excluded_guests", error)
+        return data
 
 
 class BackupJobFilterForm(NetBoxModelFilterSetForm):
@@ -247,6 +368,7 @@ class BackupJobFilterForm(NetBoxModelFilterSetForm):
         queryset=Device.objects.all(), required=False, label="PVE node"
     )
     mode: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=BackupModeChoices, required=False)
+    selection: forms.MultipleChoiceField = forms.MultipleChoiceField(choices=BackupSelectionChoices, required=False)
     enabled: forms.NullBooleanField = forms.NullBooleanField(required=False)
     tag: TagFilterField = TagFilterField(BackupJob)
 

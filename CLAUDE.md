@@ -19,7 +19,7 @@ interface. Everything else PVE needs is a **model owned by this plugin**:
 | `GuestInterfaceConfig` | OneToOne → VMInterface | `bridge` + explicit `gateway` — the only per-NIC facts with no native home |
 | `GuestMount` | FK → VirtualMachine | repeating `mpN` |
 | `GuestDevice` | FK → VirtualMachine | repeating `devN` / raw-LXC passthrough |
-| `BackupJob` | FK → node (`dcim.Device`) | a PVE scheduled vzdump job (`/cluster/backup/<id>`), including `pbs_change_detection_mode` (legacy/data/metadata, blank = PVE default); its guest list is derived from `GuestProfile.backup_job`, never typed |
+| `BackupJob` | FK → node (`dcim.Device`) | a PVE scheduled vzdump job (`/cluster/backup/<id>`), every key PVE 9.2 stores on one (blank or null = not set, PVE's default); its guest list is derived from `GuestProfile.backup_jobs` (M2M) or, for an all-guests job, from `excluded_guests`, never typed |
 | `PveStorage` | FK → node (`dcim.Device`) | a PVE storage definition (`/storage/<id>`), today a PBS datastore: server (`ipam.IPAddress`), port, datastore, username, password's OpenBao path, public cert fingerprint |
 
 The 2026-06-17 decision put the PVE scalars in typed **custom fields**. They were typed, but they
@@ -123,10 +123,19 @@ NetBox holds the structure; OpenBao holds the secret.
   volume/dir is owned by Ansible/host bootstrap, not here.
 - **`BackupJob`** (FK → node `dcim.Device`, PROTECT): `job_id` (unique per node — each PVE host is
   its own cluster), `storage`, `schedule` (systemd calendar, node-local time), `mode`
-  (snapshot/suspend/stop), `enabled`, `notes_template`, `repeat_missed`, `notification_mode`. **Guest list = `vmids`, derived** from the profiles whose
-  `GuestProfile.backup_job` points here (PROTECT: a job with guests cannot be deleted).
-  `GuestProfile.clean()` requires the profile's `vmid` and that the job's node is the profile's
-  `node`. Realized by the `hv/pve` Tofu module as `/cluster/backup/<job_id>`.
+  (snapshot/suspend/stop), `enabled`, `notes_template`, `repeat_missed`, `notification_mode`, and
+  every other `/cluster/backup` key (0016): `selection` (vmid/all/pool, PVE keeps one), `pool`,
+  `excluded_guests`, `run_on_node_only`, `comment`, `dumpdir` (or `storage`, exactly one), `tmpdir`,
+  `compress`, `zstd`, `pigz`, `bwlimit`, `ionice`, `lockwait`, `stopwait`, `stdexcludes`,
+  `exclude_paths`, `remove`, `protected`, the `prune_keep_*` counts, `fleecing_*`, `performance_*`,
+  `mailto`, `mailnotification`, `script`. Left out: `starttime`/`dow` (PVE turns them into
+  `schedule`) and the run-time switches `stop`/`quiet`. **Guest lists are derived:** `vmids` from the
+  profiles in `GuestProfile.backup_jobs` (M2M, so a guest can be in several jobs; empty unless the
+  selection is vmid) and `exclude` from `excluded_guests` (empty unless the selection is all). A job
+  with linked guests cannot be deleted (a `pre_delete` guard, as PROTECT did for the old FK). The
+  links are checked in both forms, both serializers and an `m2m_changed` backstop: the guest needs a
+  `vmid`, the job runs on the guest's `node`, and its selection fits (vmid to list, all to exclude).
+  Realized by the `hv/pve` Tofu module as `/cluster/backup/<job_id>`.
 - **`PveStorage`** (FK → node `dcim.Device`, PROTECT): `storage_id` (unique per node), `type`
   (`pbs`), `server` (FK → `ipam.IPAddress`, PROTECT), `port` (8007), `datastore`, `username`,
   `bao_secret_path` (the PBS user's password, key `password`; never the value), `fingerprint`
