@@ -9,6 +9,7 @@ a VMID or of the wrong selection, and the PVE rules between the vzdump keys hold
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -34,6 +35,8 @@ from netbox_guests.models import BackupJob, GuestProfile, guest_backup_errors, j
 
 from .test_profile import make_device
 from .utils import make_vm
+
+_tables: Any = import_module("netbox_guests.tables")
 
 ALL = BackupSelectionChoices.ALL
 POOL = BackupSelectionChoices.POOL
@@ -104,6 +107,20 @@ class BackupJobModelTest(TestCase):
         self.assertEqual(job.exclude, [101, 102])
         job.selection = BackupSelectionChoices.VMID
         self.assertEqual(job.exclude, [])
+
+    def test_the_list_shows_listed_and_excluded_vmids_by_default(self) -> None:
+        """An all-guests job is told apart by what it leaves out, so both guest lists are default
+        columns, with a dash when empty."""
+        everything = make_job(self.core, job_id="everything", selection=ALL)
+        everything.excluded_guests.add(make_profile("ct-t2", self.core, 102), make_profile("ct-t1", self.core, 101))
+        listing = make_job(self.core, job_id="listing")
+        make_profile("ct-t3", self.core, 103, listing)
+        table: Any = _tables.BackupJobTable(
+            BackupJob.objects.filter(pk__in=(everything.pk, listing.pk)).order_by("job_id")
+        )
+        self.assertIn("excluded_vmids", table.Meta.default_columns)
+        cells = [(str(row.get_cell("vmids")), str(row.get_cell("excluded_vmids"))) for row in table.rows]
+        self.assertEqual(cells, [("—", "101, 102"), ("103", "—")])
 
     def test_job_id_unique_per_node_not_fleet_wide(self) -> None:
         make_job(self.core, job_id="backup-1")

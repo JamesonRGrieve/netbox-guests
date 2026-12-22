@@ -200,6 +200,7 @@ class BackupJobTable(NetBoxTable):
             "enabled",
             "selection",
             "vmids",
+            "excluded_vmids",
         )
 
     def render_vmids(self, value: Iterable[Any]) -> str:
