@@ -48,7 +48,8 @@ class GuestNodeMoveModelTest(TestCase):
     def move(self, **kwargs: Any) -> GuestNodeMove:
         kwargs.setdefault("virtual_machine", self.guest)
         kwargs.setdefault("source_node", self.old)
-        return GuestNodeMove(pbs_storage="pbs", **kwargs)
+        kwargs.setdefault("pbs_storage", "pbs")
+        return GuestNodeMove(**kwargs)
 
     def test_valid_move_str_and_url(self) -> None:
         m = self.move()
@@ -205,7 +206,7 @@ class GuestOperationFilterTest(TestCase):
         self.assertEqual(GuestRollbackBackupFilterSet({"q": "rb-acme"}, queryset=qs).qs.count(), 1)
         qs = GuestVolumeMove.objects.all()
         self.assertEqual(GuestVolumeMoveFilterSet({"q": "store-1"}, queryset=qs).qs.count(), 1)
-        self.assertEqual(GuestVolumeMoveFilterSet({"volume": "rootfs"}, queryset=qs).qs.count(), 2)
+        self.assertEqual(GuestVolumeMoveFilterSet({"volume": ["rootfs"]}, queryset=qs).qs.count(), 2)
 
 
 class _PluginAPI:

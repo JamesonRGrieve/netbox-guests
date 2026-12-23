@@ -912,7 +912,7 @@ CONTAINER_VOLUME_RE = r"^(rootfs|mp[0-9]+)$"
 NO_VMID = _("The guest needs a guest profile with a VMID: the pipeline names the guest by it.")
 
 
-def _storage_id_field(help_text: Promise) -> models.CharField[str]:
+def _storage_id_field(help_text: Any) -> models.CharField[str]:
     return models.CharField(
         max_length=64,
         validators=[RegexValidator(STORAGE_ID_RE, _("A PVE storage id: letters, digits, '_', '.' and '-'."))],
