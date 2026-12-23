@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from netbox.plugins import PluginMenu, PluginMenuButton, PluginMenuItem
 
+from .menuperms import guarded
+
 menu: PluginMenu = PluginMenu(
     label="Guests",
     groups=(
@@ -68,3 +70,4 @@ menu: PluginMenu = PluginMenu(
     ),
     icon_class="mdi mdi-server",
 )
+menu = guarded(menu)

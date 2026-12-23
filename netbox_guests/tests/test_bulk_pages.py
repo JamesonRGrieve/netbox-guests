@@ -20,7 +20,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.forms import SimpleArrayField
 from django.db import models
 from django.test import TestCase
-from django.urls import URLPattern, include, path, reverse
+from django.urls import URLPattern, URLResolver, include, path, reverse
 from utilities.forms.fields import (
     CSVChoiceField,
     CSVContentTypeField,
@@ -39,10 +39,13 @@ def _field(field: models.Field[Any, Any], name: str) -> models.Field[Any, Any]:
     return field
 
 
-def _lists() -> list[URLPattern]:
+def _lists(patterns: Any = None) -> list[URLPattern]:
+    """Every ``<name>_list`` route, those inside an ``include()`` too (host and floorplan have only those)."""
     found: list[URLPattern] = []
-    for p in urls.urlpatterns:
-        if isinstance(p, URLPattern) and str(p.name).endswith("_list"):
+    for p in urls.urlpatterns if patterns is None else patterns:
+        if isinstance(p, URLResolver):
+            found += _lists(p.url_patterns)
+        elif str(p.name).endswith("_list"):
             found.append(p)
     return found
 
@@ -108,7 +111,9 @@ class BulkFormsTest(TestCase):
     def test_lists_inside_an_include_get_pages_at_their_path(self) -> None:
         first = _lists()[0]
         other = path("x/", first.callback, name="other")
-        found = bulk.bulk_for_lists([path("nested/", include([path("", first.callback, name="thing_list"), other]))])
+        nested = [path("nested/", include([path("", first.callback, name="thing_list"), other]))]
+        self.assertEqual([p.name for p in _lists(nested)], ["thing_list"])
+        found = bulk.bulk_for_lists(nested)
         self.assertEqual(
             [(str(p.pattern), p.name) for p in found],
             [("nested/import/", "thing_bulk_import"), ("nested/edit/", "thing_bulk_edit")],
