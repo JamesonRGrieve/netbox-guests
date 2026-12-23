@@ -25,10 +25,12 @@ from .test_profile import make_device
 class SectionsTest(SimpleTestCase):
     def test_every_field_is_in_exactly_one_section(self) -> None:
         listed = [name for _, names, _ in BACKUP_JOB_SECTIONS for name in names]
+        opts = BackupJob._meta
+        # What detail_rows lists: concrete fields and forward many-to-many fields, not NetBox's generic relations.
         fields = {
             f.name
-            for f in BackupJob._meta.get_fields()
-            if isinstance(f, models.Field) and not f.auto_created and f.name not in HIDDEN_FIELDS
+            for f in opts.get_fields()
+            if (f in opts.concrete_fields or isinstance(f, models.ManyToManyField)) and f.name not in HIDDEN_FIELDS
         }
         # The excluded guests have their own panel.
         self.assertEqual(sorted(listed), sorted(fields - {"excluded_guests"}))
