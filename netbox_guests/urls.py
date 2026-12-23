@@ -3,6 +3,7 @@ from django.urls import URLPattern, path
 from netbox.views.generic import ObjectChangeLogView, ObjectJournalView
 
 from . import models, views
+from .bulk import bulk_for_lists
 
 urlpatterns: list[URLPattern] = [
     path("mounts/", views.GuestMountListView.as_view(), name="guestmount_list"),
@@ -190,3 +191,4 @@ urlpatterns: list[URLPattern] = [
         kwargs={"model": models.GuestInterfaceConfig},
     ),
 ]
+urlpatterns += bulk_for_lists(urlpatterns)
