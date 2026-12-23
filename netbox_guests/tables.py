@@ -13,7 +13,10 @@ from .models import (
     GuestDevice,
     GuestInterfaceConfig,
     GuestMount,
+    GuestNodeMove,
     GuestProfile,
+    GuestRollbackBackup,
+    GuestVolumeMove,
     PveStorage,
 )
 
@@ -250,3 +253,72 @@ class GuestInterfaceConfigTable(NetBoxTable):
         model: type[Model] = GuestInterfaceConfig
         fields: Sequence[str] = ("pk", "id", "interface", "bridge", "gateway", "tags", "created", "last_updated")
         default_columns: Sequence[str] = ("interface", "bridge", "gateway")
+
+
+class GuestNodeMoveTable(NetBoxTable):
+    virtual_machine: tables.Column = tables.Column(linkify=True)
+    source_node: tables.Column = tables.Column(linkify=True)
+    allow_isolated_bridge: columns.BooleanColumn = columns.BooleanColumn()
+    landed: columns.BooleanColumn = columns.BooleanColumn()
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestnodemove_list")
+
+    class Meta(NetBoxTable.Meta):
+        model: type[Model] = GuestNodeMove
+        fields: Sequence[str] = (
+            "pk",
+            "id",
+            "virtual_machine",
+            "source_node",
+            "pbs_storage",
+            "allow_isolated_bridge",
+            "landed",
+            "description",
+            "tags",
+            "created",
+            "last_updated",
+        )
+        default_columns: Sequence[str] = ("id", "virtual_machine", "source_node", "pbs_storage", "landed")
+
+
+class GuestRollbackBackupTable(NetBoxTable):
+    label: tables.Column = tables.Column(linkify=True)
+    virtual_machine: tables.Column = tables.Column(linkify=True)
+    node: tables.Column = tables.Column(linkify=True)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestrollbackbackup_list")
+
+    class Meta(NetBoxTable.Meta):
+        model: type[Model] = GuestRollbackBackup
+        fields: Sequence[str] = (
+            "pk",
+            "id",
+            "label",
+            "virtual_machine",
+            "storage",
+            "node",
+            "notes",
+            "tags",
+            "created",
+            "last_updated",
+        )
+        default_columns: Sequence[str] = ("label", "virtual_machine", "storage", "node")
+
+
+class GuestVolumeMoveTable(NetBoxTable):
+    virtual_machine: tables.Column = tables.Column(linkify=True)
+    volume: tables.Column = tables.Column(linkify=True)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_guests:guestvolumemove_list")
+
+    class Meta(NetBoxTable.Meta):
+        model: type[Model] = GuestVolumeMove
+        fields: Sequence[str] = (
+            "pk",
+            "id",
+            "virtual_machine",
+            "volume",
+            "target_storage",
+            "description",
+            "tags",
+            "created",
+            "last_updated",
+        )
+        default_columns: Sequence[str] = ("virtual_machine", "volume", "target_storage")

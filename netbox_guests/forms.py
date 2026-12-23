@@ -5,8 +5,10 @@ from typing import Any
 
 from dcim.models import Device
 from django import forms
+from django.utils.translation import gettext_lazy as _
 from ipam.models import IPAddress
 from netbox.forms import NetBoxModelFilterSetForm, NetBoxModelForm
+from tenancy.models import Tenant
 from utilities.forms.fields import (
     DynamicModelChoiceField,
     DynamicModelMultipleChoiceField,
@@ -28,7 +30,10 @@ from .models import (
     GuestDevice,
     GuestInterfaceConfig,
     GuestMount,
+    GuestNodeMove,
     GuestProfile,
+    GuestRollbackBackup,
+    GuestVolumeMove,
     PveStorage,
     guest_backup_errors,
     job_exclusion_error,
@@ -427,3 +432,73 @@ class GuestInterfaceConfigFilterForm(NetBoxModelFilterSetForm):
         queryset=VirtualMachine.objects.all(), required=False, label="Virtual machine"
     )
     tag: TagFilterField = TagFilterField(GuestInterfaceConfig)
+
+
+def _guest_filter() -> DynamicModelMultipleChoiceField:
+    return DynamicModelMultipleChoiceField(queryset=VirtualMachine.objects.all(), required=False, label=_("Guest"))
+
+
+def _tenant_filter() -> DynamicModelMultipleChoiceField:
+    return DynamicModelMultipleChoiceField(queryset=Tenant.objects.all(), required=False, label=_("Tenant"))
+
+
+class GuestNodeMoveForm(NetBoxModelForm):
+    virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(
+        queryset=VirtualMachine.objects.all(), label=_("Guest")
+    )
+    source_node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all())
+
+    class Meta:
+        model = GuestNodeMove
+        fields: tuple[str, ...] = (
+            "virtual_machine",
+            "source_node",
+            "pbs_storage",
+            "allow_isolated_bridge",
+            "landed",
+            "description",
+            "tags",
+        )
+
+
+class GuestNodeMoveFilterForm(NetBoxModelFilterSetForm):
+    model = GuestNodeMove
+    virtual_machine_id: DynamicModelMultipleChoiceField = _guest_filter()
+    tenant_id: DynamicModelMultipleChoiceField = _tenant_filter()
+    landed: forms.NullBooleanField = forms.NullBooleanField(required=False)
+    tag: TagFilterField = TagFilterField(GuestNodeMove)
+
+
+class GuestRollbackBackupForm(NetBoxModelForm):
+    virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(
+        queryset=VirtualMachine.objects.all(), label=_("Guest")
+    )
+    node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all(), required=False)
+
+    class Meta:
+        model = GuestRollbackBackup
+        fields: tuple[str, ...] = ("label", "virtual_machine", "storage", "node", "notes", "tags")
+
+
+class GuestRollbackBackupFilterForm(NetBoxModelFilterSetForm):
+    model = GuestRollbackBackup
+    virtual_machine_id: DynamicModelMultipleChoiceField = _guest_filter()
+    tenant_id: DynamicModelMultipleChoiceField = _tenant_filter()
+    tag: TagFilterField = TagFilterField(GuestRollbackBackup)
+
+
+class GuestVolumeMoveForm(NetBoxModelForm):
+    virtual_machine: DynamicModelChoiceField = DynamicModelChoiceField(
+        queryset=VirtualMachine.objects.all(), label=_("Guest")
+    )
+
+    class Meta:
+        model = GuestVolumeMove
+        fields: tuple[str, ...] = ("virtual_machine", "volume", "target_storage", "description", "tags")
+
+
+class GuestVolumeMoveFilterForm(NetBoxModelFilterSetForm):
+    model = GuestVolumeMove
+    virtual_machine_id: DynamicModelMultipleChoiceField = _guest_filter()
+    tenant_id: DynamicModelMultipleChoiceField = _tenant_filter()
+    tag: TagFilterField = TagFilterField(GuestVolumeMove)

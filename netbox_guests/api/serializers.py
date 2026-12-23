@@ -19,7 +19,10 @@ from ..models import (
     GuestDevice,
     GuestInterfaceConfig,
     GuestMount,
+    GuestNodeMove,
     GuestProfile,
+    GuestRollbackBackup,
+    GuestVolumeMove,
     PveStorage,
     guest_backup_errors,
     job_exclusion_error,
@@ -294,3 +297,87 @@ class GuestInterfaceConfigSerializer(NetBoxModelSerializer):
             "last_updated",
         )
         brief_fields: tuple[str, ...] = ("id", "url", "display", "interface", "bridge", "gateway")
+
+
+class _GuestOperationSerializer(NetBoxModelSerializer):
+    """The guest as the pipeline needs it: its id and name (nested) and its VMID, from the guest's profile."""
+
+    virtual_machine: VirtualMachineSerializer = VirtualMachineSerializer(nested=True)
+    vmid: serializers.Field[Any, Any, Any, Any] = serializers.IntegerField(
+        source="virtual_machine.guest_profile.vmid",
+        read_only=True,
+        allow_null=True,
+        help_text="The guest's VMID, from its guest profile.",
+    )
+
+
+_OPERATION_TAIL: tuple[str, ...] = ("tags", "custom_fields", "created", "last_updated")
+
+
+class GuestNodeMoveSerializer(_GuestOperationSerializer):
+    url: Any = _detail_url("guestnodemove")
+    source_node: DeviceSerializer = DeviceSerializer(nested=True)
+
+    class Meta:
+        model = GuestNodeMove
+        fields: tuple[str, ...] = (
+            "id",
+            "url",
+            "display",
+            "virtual_machine",
+            "vmid",
+            "source_node",
+            "pbs_storage",
+            "allow_isolated_bridge",
+            "landed",
+            "description",
+            *_OPERATION_TAIL,
+        )
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "virtual_machine", "vmid", "landed")
+
+
+class GuestRollbackBackupSerializer(_GuestOperationSerializer):
+    url: Any = _detail_url("guestrollbackbackup")
+    node: DeviceSerializer = DeviceSerializer(nested=True, required=False, allow_null=True)
+
+    class Meta:
+        model = GuestRollbackBackup
+        fields: tuple[str, ...] = (
+            "id",
+            "url",
+            "display",
+            "label",
+            "virtual_machine",
+            "vmid",
+            "storage",
+            "node",
+            "notes",
+            *_OPERATION_TAIL,
+        )
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "label", "virtual_machine", "vmid")
+
+
+class GuestVolumeMoveSerializer(_GuestOperationSerializer):
+    url: Any = _detail_url("guestvolumemove")
+    guest_type: serializers.Field[Any, Any, Any, Any] = serializers.CharField(
+        source="virtual_machine.guest_profile.guest_type",
+        read_only=True,
+        allow_null=True,
+        help_text="container or vm, from the guest's profile.",
+    )
+
+    class Meta:
+        model = GuestVolumeMove
+        fields: tuple[str, ...] = (
+            "id",
+            "url",
+            "display",
+            "virtual_machine",
+            "vmid",
+            "guest_type",
+            "volume",
+            "target_storage",
+            "description",
+            *_OPERATION_TAIL,
+        )
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "virtual_machine", "vmid", "volume")

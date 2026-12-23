@@ -222,6 +222,81 @@ class PveStorageBulkDeleteView(generic.BulkDeleteView):
     table = tables.PveStorageTable
 
 
+class GuestNodeMoveView(GenericDetailView):
+    queryset: Any = models.GuestNodeMove.objects.all()
+
+
+class GuestNodeMoveListView(generic.ObjectListView):
+    queryset: Any = models.GuestNodeMove.objects.all()
+    table = tables.GuestNodeMoveTable
+    filterset = filtersets.GuestNodeMoveFilterSet
+    filterset_form = forms.GuestNodeMoveFilterForm
+
+
+class GuestNodeMoveEditView(generic.ObjectEditView):
+    queryset: Any = models.GuestNodeMove.objects.all()
+    form = forms.GuestNodeMoveForm
+
+
+class GuestNodeMoveDeleteView(generic.ObjectDeleteView):
+    queryset: Any = models.GuestNodeMove.objects.all()
+
+
+class GuestNodeMoveBulkDeleteView(generic.BulkDeleteView):
+    queryset: Any = models.GuestNodeMove.objects.all()
+    table = tables.GuestNodeMoveTable
+
+
+class GuestRollbackBackupView(GenericDetailView):
+    queryset: Any = models.GuestRollbackBackup.objects.all()
+
+
+class GuestRollbackBackupListView(generic.ObjectListView):
+    queryset: Any = models.GuestRollbackBackup.objects.all()
+    table = tables.GuestRollbackBackupTable
+    filterset = filtersets.GuestRollbackBackupFilterSet
+    filterset_form = forms.GuestRollbackBackupFilterForm
+
+
+class GuestRollbackBackupEditView(generic.ObjectEditView):
+    queryset: Any = models.GuestRollbackBackup.objects.all()
+    form = forms.GuestRollbackBackupForm
+
+
+class GuestRollbackBackupDeleteView(generic.ObjectDeleteView):
+    queryset: Any = models.GuestRollbackBackup.objects.all()
+
+
+class GuestRollbackBackupBulkDeleteView(generic.BulkDeleteView):
+    queryset: Any = models.GuestRollbackBackup.objects.all()
+    table = tables.GuestRollbackBackupTable
+
+
+class GuestVolumeMoveView(GenericDetailView):
+    queryset: Any = models.GuestVolumeMove.objects.all()
+
+
+class GuestVolumeMoveListView(generic.ObjectListView):
+    queryset: Any = models.GuestVolumeMove.objects.all()
+    table = tables.GuestVolumeMoveTable
+    filterset = filtersets.GuestVolumeMoveFilterSet
+    filterset_form = forms.GuestVolumeMoveFilterForm
+
+
+class GuestVolumeMoveEditView(generic.ObjectEditView):
+    queryset: Any = models.GuestVolumeMove.objects.all()
+    form = forms.GuestVolumeMoveForm
+
+
+class GuestVolumeMoveDeleteView(generic.ObjectDeleteView):
+    queryset: Any = models.GuestVolumeMove.objects.all()
+
+
+class GuestVolumeMoveBulkDeleteView(generic.BulkDeleteView):
+    queryset: Any = models.GuestVolumeMove.objects.all()
+    table = tables.GuestVolumeMoveTable
+
+
 class GuestInterfaceConfigView(GenericDetailView):
     queryset: Any = models.GuestInterfaceConfig.objects.all()
 
