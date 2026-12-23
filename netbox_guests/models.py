@@ -21,6 +21,7 @@ Secrets are never stored: only an OpenBao path and ``has_*`` existence flags.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -32,6 +33,8 @@ from django.db.models import ProtectedError
 from django.db.models.signals import m2m_changed, pre_delete
 from django.dispatch import receiver
 from django.urls import reverse
+from django.utils.functional import Promise
+from django.utils.translation import gettext_lazy as _
 from netbox.models import NetBoxModel
 
 if TYPE_CHECKING:
@@ -897,3 +900,171 @@ def _check_excluded_guests(
         error = job_exclusion_error(job.node_id, job.selection, job.excluded_guests.all())
         if error is not None:
             raise ValidationError({"excluded_guests": error})
+
+
+# One-shot guest operations (operator, 2026-12-22, qq #344, for Tofu): each row asks the pipeline for one node move,
+# rollback-point backup or volume storage move. The pipeline reads the rows and performs the operation; deleting a
+# row never touches the guest or what the operation made. The VMID, the guest kind and the destination node come
+# from the guest's GuestProfile, so a row names only what the profile doesn't hold.
+STORAGE_ID_RE = r"^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+VOLUME_RE = r"^(rootfs|mp[0-9]+|scsi[0-9]+|virtio[0-9]+|sata[0-9]+|efidisk[0-9]+)$"
+CONTAINER_VOLUME_RE = r"^(rootfs|mp[0-9]+)$"
+NO_VMID = _("The guest needs a guest profile with a VMID: the pipeline names the guest by it.")
+
+
+def _storage_id_field(help_text: Promise) -> models.CharField[str]:
+    return models.CharField(
+        max_length=64,
+        validators=[RegexValidator(STORAGE_ID_RE, _("A PVE storage id: letters, digits, '_', '.' and '-'."))],
+        help_text=help_text,
+    )
+
+
+class GuestNodeMove(NetBoxModel):
+    """A request to move one guest from ``source_node`` to the node its GuestProfile names, through a PBS storage
+    both nodes mount. A guest has at most one open (not landed) request; a landed row is history."""
+
+    virtual_machine_id: int | None
+    virtual_machine: models.ForeignKey[Any] = models.ForeignKey(
+        "virtualization.VirtualMachine",
+        on_delete=models.CASCADE,
+        related_name="node_moves",
+        help_text=_("The guest to move. Its GuestProfile names the destination node, VMID and root storage."),
+    )
+    source_node_id: int | None
+    source_node: models.ForeignKey[Any] = models.ForeignKey(
+        "dcim.Device",
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text=_("The node the guest is on now."),
+    )
+    pbs_storage: models.CharField[str] = _storage_id_field(_("PVE id of the PBS storage both nodes mount."))
+    allow_isolated_bridge: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text=_("Allow the move when the guest's bridge on the destination node has no uplink.")
+    )
+    landed: models.BooleanField[bool] = models.BooleanField(
+        default=False, help_text=_("The move has applied. A landed row is no longer the guest's open request.")
+    )
+    description: models.CharField[str] = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["virtual_machine", "pk"]
+        verbose_name: Promise = _("guest node move")
+        verbose_name_plural: Promise = _("guest node moves")
+        constraints: tuple[models.UniqueConstraint, ...] = (
+            models.UniqueConstraint(
+                fields=("virtual_machine",),
+                condition=models.Q(landed=False),
+                name="netbox_guests_guestnodemove_one_open_per_guest",
+                violation_error_message=_("The guest already has an open node move."),
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.virtual_machine}: from {self.source_node}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("plugins:netbox_guests:guestnodemove", args=[self.pk])
+
+    def clean(self) -> None:
+        super().clean()
+        profiles = GuestProfile.objects.filter(virtual_machine_id=self.virtual_machine_id, vmid__isnull=False)
+        if not profiles.exists():
+            raise ValidationError({"virtual_machine": NO_VMID})
+        if profiles.filter(node_id=self.source_node_id).exists():
+            raise ValidationError(
+                {"source_node": _("The guest's profile names this node as its destination; a move needs another.")}
+            )
+
+
+class GuestRollbackBackup(NetBoxModel):
+    """A one-off backup of one guest taken as a rollback point before a risky change. Deleting the row keeps the
+    backup on its storage."""
+
+    label: models.SlugField[str] = models.SlugField(
+        max_length=100, unique=True, help_text=_("Unique name of this rollback point.")
+    )
+    virtual_machine_id: int | None
+    virtual_machine: models.ForeignKey[Any] = models.ForeignKey(
+        "virtualization.VirtualMachine",
+        on_delete=models.CASCADE,
+        related_name="rollback_backups",
+        help_text=_("The guest to back up. Its GuestProfile gives the VMID."),
+    )
+    storage: models.CharField[str] = _storage_id_field(_("PVE id of the PBS storage the backup goes to."))
+    node_id: int | None
+    node: models.ForeignKey[Any] = models.ForeignKey(
+        "dcim.Device",
+        on_delete=models.PROTECT,
+        related_name="+",
+        blank=True,
+        null=True,
+        help_text=_("The node to take the backup on. Blank = the guest's node."),
+    )
+    notes: models.TextField[str] = models.TextField(blank=True, help_text=_("Notes stored with the backup."))
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["label"]
+        verbose_name: Promise = _("guest rollback backup")
+        verbose_name_plural: Promise = _("guest rollback backups")
+
+    def __str__(self) -> str:
+        return self.label
+
+    def get_absolute_url(self) -> str:
+        return reverse("plugins:netbox_guests:guestrollbackbackup", args=[self.pk])
+
+    def clean(self) -> None:
+        super().clean()
+        if not GuestProfile.objects.filter(virtual_machine_id=self.virtual_machine_id, vmid__isnull=False).exists():
+            raise ValidationError({"virtual_machine": NO_VMID})
+
+
+class GuestVolumeMove(NetBoxModel):
+    """A request to move one volume of one guest to another storage on its node. ``rootfs`` and ``mpN`` are a
+    container's volumes; ``scsiN``, ``virtioN``, ``sataN`` and ``efidiskN`` are a virtual machine's disks."""
+
+    virtual_machine_id: int | None
+    virtual_machine: models.ForeignKey[Any] = models.ForeignKey(
+        "virtualization.VirtualMachine",
+        on_delete=models.CASCADE,
+        related_name="volume_moves",
+        help_text=_("The guest whose volume moves. Its GuestProfile gives the VMID and the guest kind."),
+    )
+    volume: models.CharField[str] = models.CharField(
+        max_length=32,
+        validators=[RegexValidator(VOLUME_RE, _("rootfs, mpN, scsiN, virtioN, sataN or efidiskN."))],
+        help_text=_("The volume to move, as PVE names it: rootfs, mpN, scsiN, virtioN, sataN or efidiskN."),
+    )
+    target_storage: models.CharField[str] = _storage_id_field(_("PVE id of the storage the volume moves to."))
+    description: models.CharField[str] = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["virtual_machine", "volume"]
+        verbose_name: Promise = _("guest volume move")
+        verbose_name_plural: Promise = _("guest volume moves")
+        constraints: tuple[models.UniqueConstraint, ...] = (
+            models.UniqueConstraint(
+                fields=("virtual_machine", "volume"), name="netbox_guests_guestvolumemove_unique_guest_volume"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.virtual_machine}: {self.volume} to {self.target_storage}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("plugins:netbox_guests:guestvolumemove", args=[self.pk])
+
+    def clean(self) -> None:
+        super().clean()
+        kind = (
+            GuestProfile.objects.filter(virtual_machine_id=self.virtual_machine_id, vmid__isnull=False)
+            .values_list("guest_type", flat=True)
+            .first()
+        )
+        if kind is None:
+            raise ValidationError({"virtual_machine": NO_VMID})
+        if (kind == GuestTypeChoices.CONTAINER) != bool(re.match(CONTAINER_VOLUME_RE, self.volume)):
+            raise ValidationError(
+                {"volume": _("rootfs and mpN belong to a container; scsiN, virtioN, sataN and efidiskN to a VM.")}
+            )

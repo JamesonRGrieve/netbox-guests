@@ -20,6 +20,9 @@ interface. Everything else PVE needs is a **model owned by this plugin**:
 | `GuestMount` | FK → VirtualMachine | repeating `mpN` |
 | `GuestDevice` | FK → VirtualMachine | repeating `devN` / raw-LXC passthrough |
 | `BackupJob` | FK → node (`dcim.Device`) | a PVE scheduled vzdump job (`/cluster/backup/<id>`), every key PVE 9.2 stores on one (blank or null = not set, PVE's default); its guest list is derived from `GuestProfile.backup_jobs` (M2M) or, for an all-guests job, from `excluded_guests`, never typed |
+| `GuestNodeMove` | FK → VirtualMachine | a one-shot move to the node the GuestProfile names: `source_node`, `pbs_storage` both nodes mount, `allow_isolated_bridge`, `landed`; one open (not landed) row per guest |
+| `GuestRollbackBackup` | FK → VirtualMachine | a one-shot rollback-point backup: unique `label`, `storage`, `notes`, optional `node` (blank = the guest's) |
+| `GuestVolumeMove` | FK → VirtualMachine | a one-shot move of one volume (`rootfs`/`mpN` for a container; `scsiN`/`virtioN`/`sataN`/`efidiskN` for a VM) to `target_storage`; unique per (guest, volume) |
 | `PveStorage` | FK → node (`dcim.Device`) | a PVE storage definition (`/storage/<id>`), today a PBS datastore: server (`ipam.IPAddress`), port, datastore, username, password's OpenBao path, public cert fingerprint |
 
 The 2026-06-17 decision put the PVE scalars in typed **custom fields**. They were typed, but they
@@ -90,7 +93,7 @@ NetBox holds the structure; OpenBao holds the secret.
 |------|----------------|
 | `__init__.py` | `PluginConfig` — name `netbox_guests`, `base_url='guests'`, min/max NetBox version (tracks the sibling fleet; bump in lockstep when prod upgrades) |
 | `customfields.py` | SUPERSEDED — the legacy CF SPECS + `install`/`uninstall`, retained until a later migration removes the fields |
-| `models.py` | `GuestProfile`, `GuestInterfaceConfig`, `GuestMount`, `GuestDevice`, `BackupJob`, `PveStorage` |
+| `models.py` | `GuestProfile`, `GuestInterfaceConfig`, `GuestMount`, `GuestDevice`, `BackupJob`, `PveStorage`, and the one-shot operations `GuestNodeMove`, `GuestRollbackBackup`, `GuestVolumeMove` |
 | `choices.py` | `DeviceKindChoices`, `GuestTypeChoices`, `PveBiosChoices`, `LxcFeatureChoices` (real enumerations replacing the CustomFieldChoiceSets), `BackupModeChoices`, `BackupNotificationModeChoices`, `PveStorageTypeChoices` (`pbs`) |
 | `migrations/0001_initial.py` | `GuestMount` table (hand-authored; verify with `makemigrations --check --dry-run`) |
 | `migrations/0002_custom_fields.py` | legacy: `RunPython(install, uninstall)` — installs the CFs |
@@ -98,7 +101,8 @@ NetBox holds the structure; OpenBao holds the secret.
 | `migrations/0006_custom_fields_to_profile.py` | `RunPython(forward, backward)` — copies each guest's CF values into its profile. Idempotent (skips a guest that already has one) and reversible (writes the values back into `custom_field_data`). Reads `custom_field_data` directly, so it does not depend on the CF definitions still existing |
 | `migrations/0008_backupjob.py` | `BackupJob` table + unique `(node, job_id)` + nullable `GuestProfile.backup_job` (PROTECT); purely additive |
 | `migrations/0010_pvestorage.py` | `PveStorage` table + unique `(node, storage_id)`; purely additive |
-| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST API (`NetBoxModelViewSet`) — endpoints `/api/plugins/guests/{mounts,devices,profiles,interface-configs,backup-jobs,storages}/`; `backup-jobs` exposes the derived, read-only `vmids` |
+| `migrations/0017_guest_operations.py` | the three one-shot operation tables, one open node move per guest (partial unique), unique `(guest, volume)`; purely additive |
+| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST API (`NetBoxModelViewSet`) — endpoints `/api/plugins/guests/{mounts,devices,profiles,interface-configs,backup-jobs,storages,node-moves,rollback-backups,volume-moves}/`; `backup-jobs` exposes the derived, read-only `vmids`; the three operations expose the guest's `vmid` (and a volume move its `guest_type`) |
 | `filtersets.py` | `NetBoxModelFilterSet`: `virtual_machine_id`/`virtual_machine`, `mp`, `read_only`, search |
 | `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI layer (generic NetBox views; `detail.py`'s shared detail page, except BackupJob's own `backupjob.html`: fields in cards, unset vzdump settings left out, and the guests the job backs up) |
 | `graphql/__init__.py` | placeholder (no bespoke GraphQL type; `NetBoxModel` still exposes auto GraphQL) |
@@ -142,6 +146,14 @@ NetBox holds the structure; OpenBao holds the secret.
   (public SHA-256 cert fingerprint, `RegexValidator` 32 hex octets; blank until the server
   exists), `content` (`backup`), `enabled`. Realized by `hv/pve` as `/storage/<storage_id>`;
   `BackupJob.storage` names it.
+
+- **One-shot guest operations** (operator, 2026-12-22, qq #344, for Tofu): `GuestNodeMove`, `GuestRollbackBackup`
+  and `GuestVolumeMove` (migration 0017) each ask the pipeline for one operation on one guest. Each needs a
+  GuestProfile with a `vmid`; the VMID, the guest kind and a move's destination node come from that profile, and the
+  API returns `vmid` (and, for a volume move, `guest_type`) beside the nested guest. Filters: `virtual_machine_id`,
+  `virtual_machine` (name), `tenant_id`, `tenant` (the guest's). API: `/api/plugins/guests/{node-moves,
+  rollback-backups,volume-moves}/`. Deleting a row never touches the guest or what the operation made. A guest's OS
+  override is NetBox's own `VirtualMachine.platform`, not a field here.
 
 The application/service layer that runs *on* a guest is the sibling `../netbox-services`
 (`ServiceInstance.parent` → this VM, or a raw-OS `dcim.Device`).

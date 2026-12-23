@@ -8,6 +8,7 @@ from dcim.models import Device
 from django.db.models import Q, QuerySet
 from ipam.models import IPAddress
 from netbox.filtersets import NetBoxModelFilterSet
+from tenancy.models import Tenant
 from virtualization.models import VirtualMachine, VMInterface
 
 from .choices import (
@@ -25,7 +26,10 @@ from .models import (
     GuestDevice,
     GuestInterfaceConfig,
     GuestMount,
+    GuestNodeMove,
     GuestProfile,
+    GuestRollbackBackup,
+    GuestVolumeMove,
     PveStorage,
 )
 
@@ -249,3 +253,74 @@ class GuestInterfaceConfigFilterSet(NetBoxModelFilterSet):
 
     def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
         return queryset.filter(Q(bridge__icontains=value) | Q(interface__virtual_machine__name__icontains=value))
+
+
+class _GuestOperationFilterSet(NetBoxModelFilterSet):
+    """The guest and its tenant: the pipeline reads each operation once per root, by tenant."""
+
+    virtual_machine_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="virtual_machine", queryset=VirtualMachine.objects.all(), label="Guest (ID)"
+    )
+    virtual_machine: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="virtual_machine__name",
+        to_field_name="name",
+        queryset=VirtualMachine.objects.all(),
+        label="Guest (name)",
+    )
+    tenant_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="virtual_machine__tenant", queryset=Tenant.objects.all(), label="Guest's tenant (ID)"
+    )
+    tenant: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="virtual_machine__tenant__slug",
+        to_field_name="slug",
+        queryset=Tenant.objects.all(),
+        label="Guest's tenant (slug)",
+    )
+
+
+class GuestNodeMoveFilterSet(_GuestOperationFilterSet):
+    source_node_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="source_node", queryset=Device.objects.all(), label="Source node (ID)"
+    )
+    source_node: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="source_node__name", to_field_name="name", queryset=Device.objects.all(), label="Source node (name)"
+    )
+
+    class Meta:
+        model = GuestNodeMove
+        fields: tuple[str, ...] = ("id", "pbs_storage", "allow_isolated_bridge", "landed")
+
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        return queryset.filter(
+            Q(virtual_machine__name__icontains=value)
+            | Q(pbs_storage__icontains=value)
+            | Q(description__icontains=value)
+        )
+
+
+class GuestRollbackBackupFilterSet(_GuestOperationFilterSet):
+    node_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
+        field_name="node", queryset=Device.objects.all(), label="Node (ID)"
+    )
+
+    class Meta:
+        model = GuestRollbackBackup
+        fields: tuple[str, ...] = ("id", "label", "storage")
+
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        return queryset.filter(
+            Q(label__icontains=value) | Q(virtual_machine__name__icontains=value) | Q(notes__icontains=value)
+        )
+
+
+class GuestVolumeMoveFilterSet(_GuestOperationFilterSet):
+    class Meta:
+        model = GuestVolumeMove
+        fields: tuple[str, ...] = ("id", "volume", "target_storage")
+
+    def search(self, queryset: QuerySet[Any], name: str, value: str) -> QuerySet[Any]:
+        return queryset.filter(
+            Q(virtual_machine__name__icontains=value)
+            | Q(target_storage__icontains=value)
+            | Q(description__icontains=value)
+        )

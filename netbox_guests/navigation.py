@@ -41,6 +41,30 @@ menu: PluginMenu = PluginMenu(
                 ),
             ),
         ),
+        (
+            "Guest Operations",
+            (
+                PluginMenuItem(
+                    link="plugins:netbox_guests:guestnodemove_list",
+                    link_text="Guest Node Moves",
+                    buttons=[PluginMenuButton("plugins:netbox_guests:guestnodemove_add", "Add", "mdi mdi-plus-thick")],
+                ),
+                PluginMenuItem(
+                    link="plugins:netbox_guests:guestrollbackbackup_list",
+                    link_text="Guest Rollback Backups",
+                    buttons=[
+                        PluginMenuButton("plugins:netbox_guests:guestrollbackbackup_add", "Add", "mdi mdi-plus-thick")
+                    ],
+                ),
+                PluginMenuItem(
+                    link="plugins:netbox_guests:guestvolumemove_list",
+                    link_text="Guest Volume Moves",
+                    buttons=[
+                        PluginMenuButton("plugins:netbox_guests:guestvolumemove_add", "Add", "mdi mdi-plus-thick")
+                    ],
+                ),
+            ),
+        ),
     ),
     icon_class="mdi mdi-server",
 )

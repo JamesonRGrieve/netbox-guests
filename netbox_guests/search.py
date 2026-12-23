@@ -5,7 +5,15 @@ from __future__ import annotations
 
 from netbox.search import SearchIndex
 
-from .models import BackupJob, GuestDevice, GuestMount, PveStorage
+from .models import (
+    BackupJob,
+    GuestDevice,
+    GuestMount,
+    GuestNodeMove,
+    GuestRollbackBackup,
+    GuestVolumeMove,
+    PveStorage,
+)
 
 
 class BackupJobIndex(SearchIndex):
@@ -32,9 +40,30 @@ class PveStorageIndex(SearchIndex):
     display_attrs: tuple[str, ...] = ("description",)
 
 
+class GuestNodeMoveIndex(SearchIndex):
+    model = GuestNodeMove
+    fields: tuple[tuple[str, int], ...] = (("pbs_storage", 150), ("description", 500))
+    display_attrs: tuple[str, ...] = ("description",)
+
+
+class GuestRollbackBackupIndex(SearchIndex):
+    model = GuestRollbackBackup
+    fields: tuple[tuple[str, int], ...] = (("label", 100), ("storage", 150), ("notes", 300))
+    display_attrs: tuple[str, ...] = ()
+
+
+class GuestVolumeMoveIndex(SearchIndex):
+    model = GuestVolumeMove
+    fields: tuple[tuple[str, int], ...] = (("volume", 150), ("target_storage", 150), ("description", 500))
+    display_attrs: tuple[str, ...] = ("description",)
+
+
 indexes: tuple[type[SearchIndex], ...] = (
     BackupJobIndex,
     GuestDeviceIndex,
     GuestMountIndex,
+    GuestNodeMoveIndex,
+    GuestRollbackBackupIndex,
+    GuestVolumeMoveIndex,
     PveStorageIndex,
 )

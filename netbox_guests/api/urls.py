@@ -12,5 +12,8 @@ router.register("profiles", views.GuestProfileViewSet)
 router.register("interface-configs", views.GuestInterfaceConfigViewSet)
 router.register("backup-jobs", views.BackupJobViewSet)
 router.register("storages", views.PveStorageViewSet)
+router.register("node-moves", views.GuestNodeMoveViewSet)
+router.register("rollback-backups", views.GuestRollbackBackupViewSet)
+router.register("volume-moves", views.GuestVolumeMoveViewSet)
 
 urlpatterns = router.urls

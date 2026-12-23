@@ -11,7 +11,10 @@ from ..models import (
     GuestDevice,
     GuestInterfaceConfig,
     GuestMount,
+    GuestNodeMove,
     GuestProfile,
+    GuestRollbackBackup,
+    GuestVolumeMove,
     PveStorage,
 )
 from .serializers import (
@@ -19,7 +22,10 @@ from .serializers import (
     GuestDeviceSerializer,
     GuestInterfaceConfigSerializer,
     GuestMountSerializer,
+    GuestNodeMoveSerializer,
     GuestProfileSerializer,
+    GuestRollbackBackupSerializer,
+    GuestVolumeMoveSerializer,
     PveStorageSerializer,
 )
 
@@ -72,3 +78,27 @@ class GuestInterfaceConfigViewSet(NetBoxModelViewSet):
     )
     serializer_class: type[BaseSerializer] | None = GuestInterfaceConfigSerializer
     filterset_class = filtersets.GuestInterfaceConfigFilterSet
+
+
+class GuestNodeMoveViewSet(NetBoxModelViewSet):
+    queryset: RestrictedQuerySet[GuestNodeMove, GuestNodeMove] = GuestNodeMove.objects.prefetch_related(
+        "virtual_machine__guest_profile", "source_node", "tags"
+    )
+    serializer_class: type[BaseSerializer] | None = GuestNodeMoveSerializer
+    filterset_class = filtersets.GuestNodeMoveFilterSet
+
+
+class GuestRollbackBackupViewSet(NetBoxModelViewSet):
+    queryset: RestrictedQuerySet[GuestRollbackBackup, GuestRollbackBackup] = (
+        GuestRollbackBackup.objects.prefetch_related("virtual_machine__guest_profile", "node", "tags")
+    )
+    serializer_class: type[BaseSerializer] | None = GuestRollbackBackupSerializer
+    filterset_class = filtersets.GuestRollbackBackupFilterSet
+
+
+class GuestVolumeMoveViewSet(NetBoxModelViewSet):
+    queryset: RestrictedQuerySet[GuestVolumeMove, GuestVolumeMove] = GuestVolumeMove.objects.prefetch_related(
+        "virtual_machine__guest_profile", "tags"
+    )
+    serializer_class: type[BaseSerializer] | None = GuestVolumeMoveSerializer
+    filterset_class = filtersets.GuestVolumeMoveFilterSet

@@ -9,7 +9,17 @@ from typing import Any
 from django.test import TestCase as _TestCase
 from django.urls import reverse
 
-from netbox_guests.models import BackupJob, GuestDevice, GuestInterfaceConfig, GuestMount, GuestProfile, PveStorage
+from netbox_guests.models import (
+    BackupJob,
+    GuestDevice,
+    GuestInterfaceConfig,
+    GuestMount,
+    GuestNodeMove,
+    GuestProfile,
+    GuestRollbackBackup,
+    GuestVolumeMove,
+    PveStorage,
+)
 
 _OBJECTS = "objects"
 
@@ -50,6 +60,10 @@ class GuestsViewsTest(_TestCase):
             bao_secret_path="svc/pbs/pve",
         )
         job = _mgr(BackupJob).create(node=node, job_id="nightly", storage="pbs-main", schedule="02:00")
+        old = testing.create_test_device("pve-view-old")
+        move = _mgr(GuestNodeMove).create(virtual_machine=vm, source_node=old, pbs_storage="pbs-main")
+        rollback = _mgr(GuestRollbackBackup).create(label="before", virtual_machine=vm, storage="pbs-main")
+        volume = _mgr(GuestVolumeMove).create(virtual_machine=vm, volume="rootfs", target_storage="local")
 
         cls.objects = {
             "guestprofile": profile,
@@ -58,6 +72,9 @@ class GuestsViewsTest(_TestCase):
             "guestinterfaceconfig": icfg,
             "pvestorage": storage,
             "backupjob": job,
+            "guestnodemove": move,
+            "guestrollbackbackup": rollback,
+            "guestvolumemove": volume,
         }
 
     def setUp(self) -> None:
