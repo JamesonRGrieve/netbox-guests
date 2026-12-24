@@ -54,9 +54,9 @@ class ListRowLinkTest(SimpleTestCase):
 
     def test_every_list_links_each_row_to_itself(self) -> None:
         for table in _lists():
-            meta: Any = getattr(table, "_meta", None)
+            options: Any = table.Meta  # default_columns is NetBox's, so django-tables2's _meta doesn't carry it
             with self.subTest(table=table.__name__):
-                defaults = list(meta.default_columns or meta.fields or ())
+                defaults = list(getattr(options, "default_columns", None) or getattr(options, "fields", None) or ())
                 self.assertTrue(
                     any(links_its_row(table, name) for name in defaults),
                     f"{table.__name__}: no default column links the row itself ({defaults})",
