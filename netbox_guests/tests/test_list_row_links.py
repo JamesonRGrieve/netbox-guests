@@ -20,20 +20,28 @@ PACKAGE: str = __name__.split(".")[0]
 tables: ModuleType = importlib.import_module(f"{PACKAGE}.tables")
 
 
-def _module_values() -> list[Any]:
-    """Every value in the tables module, and the values of its dicts: some plugins build their tables into a dict."""
-    found: list[Any] = []
+def _module_values() -> list[tuple[Any, bool]]:
+    """Every value in the tables module, and the values of its dicts, each with whether it came from a dict.
+
+    Some plugins build their tables with ``type()`` into a dict. NetBoxTable's metaclass then names its own module as
+    the class's ``__module__``, so a table from one of the plugin's dicts counts as the plugin's whatever it says.
+    """
+    found: list[tuple[Any, bool]] = []
     for value in vars(tables).values():
-        found.extend(cast("dict[Any, Any]", value).values() if isinstance(value, dict) else [value])
+        if isinstance(value, dict):
+            found.extend((item, True) for item in cast("dict[Any, Any]", value).values())
+        else:
+            found.append((value, False))
     return found
 
 
 def _lists() -> list[type[NetBoxTable]]:
     found: list[type[NetBoxTable]] = []
-    for value in _module_values():
-        if inspect.isclass(value) and issubclass(value, NetBoxTable) and value.__module__.startswith(PACKAGE):
+    for value, from_dict in _module_values():
+        if inspect.isclass(value) and issubclass(value, NetBoxTable):
             meta: Any = getattr(value, "_meta", None)
-            if meta is not None and meta.model is not None and value not in found:
+            own = from_dict or value.__module__.startswith(PACKAGE)
+            if own and meta is not None and meta.model is not None and value not in found:
                 found.append(value)
     return found
 
