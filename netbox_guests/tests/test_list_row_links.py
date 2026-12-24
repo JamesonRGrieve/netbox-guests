@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib
 import inspect
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 from django.core.exceptions import FieldDoesNotExist
 from django.test import SimpleTestCase
@@ -20,12 +20,20 @@ PACKAGE: str = __name__.split(".")[0]
 tables: ModuleType = importlib.import_module(f"{PACKAGE}.tables")
 
 
+def _module_values() -> list[Any]:
+    """Every value in the tables module, and the values of its dicts: some plugins build their tables into a dict."""
+    found: list[Any] = []
+    for value in vars(tables).values():
+        found.extend(cast("dict[Any, Any]", value).values() if isinstance(value, dict) else [value])
+    return found
+
+
 def _lists() -> list[type[NetBoxTable]]:
     found: list[type[NetBoxTable]] = []
-    for _, value in inspect.getmembers(tables, inspect.isclass):
-        if issubclass(value, NetBoxTable) and value.__module__.startswith(PACKAGE):
+    for value in _module_values():
+        if inspect.isclass(value) and issubclass(value, NetBoxTable) and value.__module__.startswith(PACKAGE):
             meta: Any = getattr(value, "_meta", None)
-            if meta is not None and meta.model is not None:
+            if meta is not None and meta.model is not None and value not in found:
                 found.append(value)
     return found
 
