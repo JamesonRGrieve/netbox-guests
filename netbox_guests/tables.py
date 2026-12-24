@@ -134,6 +134,7 @@ class GuestProfileTable(NetBoxTable):
             "last_updated",
         )
         default_columns: Sequence[str] = (
+            "id",
             "virtual_machine",
             "guest_type",
             "vmid",
@@ -252,7 +253,7 @@ class GuestInterfaceConfigTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model: type[Model] = GuestInterfaceConfig
         fields: Sequence[str] = ("pk", "id", "interface", "bridge", "gateway", "tags", "created", "last_updated")
-        default_columns: Sequence[str] = ("interface", "bridge", "gateway")
+        default_columns: Sequence[str] = ("id", "interface", "bridge", "gateway")
 
 
 class GuestNodeMoveTable(NetBoxTable):

@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Every list opens on a link to the row's own record (screen walk W9, card 593).
+
+A column that links a related object (a device, a pool, a catalog) does not count: a row whose only links lead to its
+parents can be opened only through Edit or the hidden ID column. Byte-identical in every plugin with tables.
+"""
+
+from __future__ import annotations
+
+import importlib
+import inspect
+from types import ModuleType
+from typing import Any
+
+from django.core.exceptions import FieldDoesNotExist
+from django.test import SimpleTestCase
+from netbox.tables import NetBoxTable
+
+PACKAGE: str = __name__.split(".")[0]
+tables: ModuleType = importlib.import_module(f"{PACKAGE}.tables")
+
+
+def _lists() -> list[type[NetBoxTable]]:
+    found: list[type[NetBoxTable]] = []
+    for _, value in inspect.getmembers(tables, inspect.isclass):
+        if issubclass(value, NetBoxTable) and value.__module__.startswith(PACKAGE):
+            meta: Any = getattr(value, "_meta", None)
+            if meta is not None and meta.model is not None:
+                found.append(value)
+    return found
+
+
+def _is_relation(model: Any, path: str) -> bool:
+    try:
+        field: Any = model._meta.get_field(path.split("__")[0].split(".")[0])
+    except FieldDoesNotExist:
+        return False
+    return bool(field.is_relation)
+
+
+def links_its_row(table: Any, name: str) -> bool:
+    """The column ``name`` of ``table`` links each row to the row's own record."""
+    column: Any = table.base_columns.get(name)
+    if column is None or getattr(column, "link", None) is None:
+        return False
+    path = str(column.accessor) if column.accessor else name
+    meta: Any = table._meta
+    return not _is_relation(meta.model, path)
+
+
+class ListRowLinkTest(SimpleTestCase):
+    def test_the_package_has_lists(self) -> None:
+        self.assertTrue(_lists(), f"no NetBoxTable with a model in {PACKAGE}.tables")
+
+    def test_every_list_links_each_row_to_itself(self) -> None:
+        for table in _lists():
+            meta: Any = getattr(table, "_meta", None)
+            with self.subTest(table=table.__name__):
+                defaults = list(meta.default_columns or meta.fields or ())
+                self.assertTrue(
+                    any(links_its_row(table, name) for name in defaults),
+                    f"{table.__name__}: no default column links the row itself ({defaults})",
+                )
