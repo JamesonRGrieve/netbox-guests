@@ -171,8 +171,14 @@ class BackupJobView(GenericDetailView):
             if only_set:
                 shown = [row for row in shown if row["value"] not in (None, "", [])]
             sections.append({"title": title, "rows": shown})
-        included, excluded = backup_job_guests(cast("models.BackupJob", instance), request.user)
-        context.update(sections=sections, included_guests=included, excluded_guests=excluded)
+        job = cast("models.BackupJob", instance)
+        included, excluded = backup_job_guests(job, request.user)
+        context.update(
+            sections=sections,
+            included_guests=included,
+            excluded_guests=excluded,
+            excluded_count=len(excluded) + len(job.excluded_vmids),
+        )
         return context
 
 

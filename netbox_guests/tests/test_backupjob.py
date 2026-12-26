@@ -108,6 +108,45 @@ class BackupJobModelTest(TestCase):
         job.selection = BackupSelectionChoices.VMID
         self.assertEqual(job.exclude, [])
 
+    def test_typed_vmids_join_the_derived_exclude(self) -> None:
+        """A VMID with no NetBox guest (a build runner) is typed; exclude is the union, unique and sorted."""
+        job = make_job(self.core, selection=ALL, excluded_vmids=[58133, 102])
+        job.excluded_guests.add(make_profile("ct-y2", self.core, 102), make_profile("ct-y1", self.core, 101))
+        self.assertEqual(job.exclude, [101, 102, 58133])
+        job.selection = BackupSelectionChoices.VMID
+        self.assertEqual(job.exclude, [])
+
+    def test_typed_vmids_are_checked(self) -> None:
+        make_profile("ct-known", self.core, 120)
+        make_profile("ct-other-node", self.backup, 121)
+        cases: list[tuple[str, list[int], str | None]] = [
+            (ALL, [58133], None),
+            (ALL, [121], None),
+            (ALL, [], None),
+            (BackupSelectionChoices.VMID, [], None),
+            (BackupSelectionChoices.VMID, [58133], "only a job that backs up all"),
+            (ALL, [58133, 58133], "List each VMID once."),
+            (ALL, [120], "120 is the NetBox guest"),
+            (ALL, [99], "greater than or equal to 100"),
+            (ALL, [1_000_000_000], "less than or equal to 999999999"),
+        ]
+        for selection, vmids, message in cases:
+            with self.subTest(selection=selection, vmids=vmids):
+                job = BackupJob(
+                    node=self.core,
+                    job_id="typed",
+                    storage="pbs",
+                    schedule="05:00",
+                    selection=selection,
+                    excluded_vmids=vmids,
+                )
+                if message is None:
+                    job.full_clean()
+                    continue
+                with self.assertRaises(ValidationError) as caught:
+                    job.full_clean()
+                self.assertIn(message, str(caught.exception.message_dict["excluded_vmids"]))
+
     def test_the_list_shows_listed_and_excluded_vmids_by_default(self) -> None:
         """An all-guests job is told apart by what it leaves out, so both guest lists are default
         columns, with a dash when empty."""
@@ -358,6 +397,14 @@ class BackupFormTest(TestCase):
         self.assertEqual(job.exclude, [410])
         self.assertEqual(job.exclude_paths, ["/tmp/*", "/var/cache"])
 
+    def test_job_form_with_typed_vmids(self) -> None:
+        form = self._job_form(selection=ALL, excluded_vmids="58133,58134")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().exclude, [58133, 58134])
+        form = self._job_form(job_id="form-job2", selection="vmid", excluded_vmids="58133")
+        self.assertFalse(form.is_valid())
+        self.assertIn("only a job that backs up all", str(form.errors["excluded_vmids"]))
+
     def test_job_form_refuses_exclusions_on_a_listing_job(self) -> None:
         guest = make_profile("ct-jf2", self.core, 411)
         form = self._job_form(selection="vmid", excluded_guests=[guest.pk])
@@ -453,3 +500,11 @@ class BackupAPIValidationTest(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         response = self._patch("backupjob", self.listing.pk, {"comment": "nightly"})
         self.assertEqual(response.status_code, 200, response.data)
+
+    def test_job_typed_vmids(self) -> None:
+        response = self._patch("backupjob", self.everything.pk, {"excluded_vmids": [58133]})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual((response.data["excluded_vmids"], response.data["exclude"]), ([58133], [58133]))
+        response = self._patch("backupjob", self.listing.pk, {"excluded_vmids": [58133]})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("excluded_vmids", response.data)

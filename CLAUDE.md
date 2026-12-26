@@ -102,6 +102,7 @@ NetBox holds the structure; OpenBao holds the secret.
 | `migrations/0008_backupjob.py` | `BackupJob` table + unique `(node, job_id)` + nullable `GuestProfile.backup_job` (PROTECT); purely additive |
 | `migrations/0010_pvestorage.py` | `PveStorage` table + unique `(node, storage_id)`; purely additive |
 | `migrations/0017_guest_operations.py` | the three one-shot operation tables, one open node move per guest (partial unique), unique `(guest, volume)`; purely additive |
+| `migrations/0018_backupjob_excluded_vmids.py` | `BackupJob.excluded_vmids` (typed VMIDs with no NetBox guest); purely additive |
 | `api/serializers.py`, `api/views.py`, `api/urls.py` | REST API (`NetBoxModelViewSet`) — endpoints `/api/plugins/guests/{mounts,devices,profiles,interface-configs,backup-jobs,storages,node-moves,rollback-backups,volume-moves}/`; `backup-jobs` exposes the derived, read-only `vmids`; the three operations expose the guest's `vmid` (and a volume move its `guest_type`) |
 | `filtersets.py` | `NetBoxModelFilterSet`: `virtual_machine_id`/`virtual_machine`, `mp`, `read_only`, search |
 | `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI layer (generic NetBox views; `detail.py`'s shared detail page, except BackupJob's own `backupjob.html`: fields in cards, unset vzdump settings left out, and the guests the job backs up) |
@@ -129,13 +130,16 @@ NetBox holds the structure; OpenBao holds the secret.
   its own cluster), `storage`, `schedule` (systemd calendar, node-local time), `mode`
   (snapshot/suspend/stop), `enabled`, `notes_template`, `repeat_missed`, `notification_mode`, and
   every other `/cluster/backup` key (0016): `selection` (vmid/all/pool, PVE keeps one), `pool`,
-  `excluded_guests`, `run_on_node_only`, `comment`, `dumpdir` (or `storage`, exactly one), `tmpdir`,
+  `excluded_guests`, `excluded_vmids` (0018), `run_on_node_only`, `comment`, `dumpdir` (or `storage`, exactly one), `tmpdir`,
   `compress`, `zstd`, `pigz`, `bwlimit`, `ionice`, `lockwait`, `stopwait`, `stdexcludes`,
   `exclude_paths`, `remove`, `protected`, the `prune_keep_*` counts, `fleecing_*`, `performance_*`,
   `mailto`, `mailnotification`, `script`. Left out: `starttime`/`dow` (PVE turns them into
   `schedule`) and the run-time switches `stop`/`quiet`. **Guest lists are derived:** `vmids` from the
   profiles in `GuestProfile.backup_jobs` (M2M, so a guest can be in several jobs; empty unless the
-  selection is vmid) and `exclude` from `excluded_guests` (empty unless the selection is all). A job
+  selection is vmid) and `exclude` from `excluded_guests` plus the typed `excluded_vmids` (the union,
+  unique and sorted; empty unless the selection is all). `excluded_vmids` holds only VMIDs with no NetBox guest on the
+  job's node (build runners stay out of NetBox), each once, in PVE's range 100–999999999, and only on an all job; the
+  page lists them under "Guests left out" as "Not in NetBox". A job
   with linked guests cannot be deleted (a `pre_delete` guard, as PROTECT did for the old FK). The
   links are checked in both forms, both serializers and an `m2m_changed` backstop: the guest needs a
   `vmid`, the job runs on the guest's `node`, and its selection fits (vmid to list, all to exclude).

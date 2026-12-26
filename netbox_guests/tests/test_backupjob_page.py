@@ -32,8 +32,8 @@ class SectionsTest(SimpleTestCase):
             for f in opts.get_fields()
             if (f in opts.concrete_fields or isinstance(f, models.ManyToManyField)) and f.name not in HIDDEN_FIELDS
         }
-        # The excluded guests have their own panel.
-        self.assertEqual(sorted(listed), sorted(fields - {"excluded_guests"}))
+        # The excluded guests and the typed excluded VMIDs have their own panel.
+        self.assertEqual(sorted(listed), sorted(fields - {"excluded_guests", "excluded_vmids"}))
 
 
 class GuestsTest(TestCase):
@@ -95,3 +95,16 @@ class PageTest(TestCase):
         self.assertContains(response, "Prune keep daily")
         self.assertContains(response, "Guests left out")
         self.assertContains(response, "ct-skip")
+        self.assertNotContains(response, "Not in NetBox")
+
+    def test_typed_vmids_are_shown_as_left_out(self) -> None:
+        node = make_device("core")
+        job = make_job(node, job_id="all", selection=BackupSelectionChoices.ALL, excluded_vmids=[58133])
+        response = self._page(job)
+        self.assertContains(response, "Not in NetBox")
+        self.assertContains(response, "58133")
+        self.assertNotContains(response, "No guest is left out.")
+
+    def test_an_all_job_with_nothing_left_out_says_so(self) -> None:
+        job = make_job(make_device("core"), job_id="all", selection=BackupSelectionChoices.ALL)
+        self.assertContains(self._page(job), "No guest is left out.")

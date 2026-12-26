@@ -261,7 +261,7 @@ class BackupJobForm(NetBoxModelForm):
             "description",
             name="Backup job",
         ),
-        FieldSet("selection", "pool", "excluded_guests", name="Guests"),
+        FieldSet("selection", "pool", "excluded_guests", "excluded_vmids", name="Guests"),
         FieldSet(
             "notes_template",
             "repeat_missed",
@@ -321,6 +321,7 @@ class BackupJobForm(NetBoxModelForm):
             "selection",
             "pool",
             "excluded_guests",
+            "excluded_vmids",
             "notes_template",
             "repeat_missed",
             "notification_mode",

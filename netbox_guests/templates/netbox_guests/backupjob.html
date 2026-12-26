@@ -26,13 +26,17 @@
     </div>
     {% if object.selection == "all" %}
     <div class="card">
-      <h2 class="card-header">{% trans "Guests left out" %} <span class="badge text-bg-secondary">{{ excluded_guests|length }}</span></h2>
+      <h2 class="card-header">{% trans "Guests left out" %} <span class="badge text-bg-secondary">{{ excluded_count }}</span></h2>
       <table class="table table-hover attr-table">
         {% for profile in excluded_guests %}
         <tr><td>{{ profile.virtual_machine|linkify }}</td><td class="text-end">{{ profile.vmid|placeholder }}</td></tr>
-        {% empty %}
-        <tr><td class="text-muted">{% trans "No guest is left out." %}</td></tr>
         {% endfor %}
+        {% for vmid in object.excluded_vmids %}
+        <tr><td class="text-muted">{% trans "Not in NetBox" %}</td><td class="text-end">{{ vmid }}</td></tr>
+        {% endfor %}
+        {% if not excluded_count %}
+        <tr><td class="text-muted">{% trans "No guest is left out." %}</td></tr>
+        {% endif %}
       </table>
     </div>
     {% endif %}

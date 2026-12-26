@@ -183,6 +183,11 @@ class GuestDevice(NetBoxModel):
         return DeviceKindChoices.colors.get(self.kind)
 
 
+# PVE's VMID range (pve-vmid: 100 to 999999999).
+PVE_VMID_MIN = 100
+PVE_VMID_MAX = 999_999_999
+
+
 class BackupJob(NetBoxModel):
     """A PVE scheduled backup job (``/cluster/backup/<job_id>``): when, where and how vzdump backs
     up a set of guests on one node. Every key PVE stores on a job has a field here (PVE 9.2); the
@@ -267,6 +272,13 @@ class BackupJob(NetBoxModel):
         blank=True,
         related_name="backup_exclusions",
         help_text="Guests a job that backs up all guests leaves out (PVE exclude).",
+    )
+    excluded_vmids: ArrayField[list[int]] = ArrayField(
+        models.PositiveIntegerField(validators=[MinValueValidator(PVE_VMID_MIN), MaxValueValidator(PVE_VMID_MAX)]),
+        blank=True,
+        default=list,
+        verbose_name="excluded VMIDs",
+        help_text="VMIDs with no guest in NetBox that a job backing up all guests leaves out (PVE exclude).",
     )
     run_on_node_only: models.BooleanField[bool] = models.BooleanField(
         default=False,
@@ -447,6 +459,9 @@ class BackupJob(NetBoxModel):
             errors["fleecing_storage"] = "Fleecing needs a storage."
         if self.prune_keep_all and any(getattr(self, name) is not None for name in PRUNE_KEEP_COUNTS):
             errors["prune_keep_all"] = "Keep all cannot be combined with a keep count."
+        error = excluded_vmids_error(self.node_id, self.selection, self.excluded_vmids)
+        if error is not None:
+            errors["excluded_vmids"] = error
         if errors:
             raise ValidationError(errors)
 
@@ -460,10 +475,12 @@ class BackupJob(NetBoxModel):
 
     @property
     def exclude(self) -> list[int]:
-        """The VMIDs an all-guests job leaves out, ascending. Empty for any other selection."""
+        """The VMIDs an all-guests job leaves out, ascending and unique: the excluded profiles' and
+        :attr:`excluded_vmids`. Empty for any other selection."""
         if self.selection != BackupSelectionChoices.ALL:
             return []
-        return sorted(self.excluded_guests.filter(vmid__isnull=False).values_list("vmid", flat=True))
+        guests = self.excluded_guests.filter(vmid__isnull=False).values_list("vmid", flat=True)
+        return sorted({*guests, *self.excluded_vmids})
 
 
 # The prune-backups counts besides keep-all, in PVE's order.
@@ -520,6 +537,22 @@ def job_exclusion_error(node_id: int, selection: str, profiles: Iterable[GuestPr
         error = backup_link_error(profile.node_id, profile.vmid, node_id, selection, BackupSelectionChoices.ALL)
         if error is not None:
             return f"{profile}: {error}"
+    return None
+
+
+def excluded_vmids_error(node_id: int | None, selection: str, vmids: Iterable[int]) -> str | None:
+    """Why a job cannot leave out these typed VMIDs, or None. Only an all-guests job excludes, and a
+    VMID that is a NetBox guest on the job's node is excluded as that guest, so it is never typed."""
+    vmids = list(vmids)
+    if not vmids:
+        return None
+    if selection != BackupSelectionChoices.ALL:
+        return _WRONG_SELECTION[BackupSelectionChoices.ALL]
+    if len(set(vmids)) != len(vmids):
+        return "List each VMID once."
+    known = GuestProfile.objects.filter(node_id=node_id, vmid__in=vmids).order_by("vmid").first()
+    if known is not None:
+        return f"{known.vmid} is the NetBox guest {known}: exclude it as a guest."
     return None
 
 

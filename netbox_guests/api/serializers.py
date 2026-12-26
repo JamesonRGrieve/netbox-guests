@@ -99,7 +99,8 @@ class BackupJobSerializer(NetBoxModelSerializer):
     exclude: serializers.Field[Any, Any, Any, Any] = serializers.ListField(
         child=serializers.IntegerField(),
         read_only=True,
-        help_text="Derived: the VMIDs of the excluded guest profiles, ascending. Empty unless the selection is all.",
+        help_text="Derived: the VMIDs of the excluded guest profiles and excluded_vmids, ascending and unique. "
+        "Empty unless the selection is all.",
     )
     # Plain IDs: a nested GuestProfileSerializer here would make the two serializers refer to each other.
     excluded_guests: Any = serializers.PrimaryKeyRelatedField(
@@ -125,6 +126,7 @@ class BackupJobSerializer(NetBoxModelSerializer):
             "selection",
             "pool",
             "excluded_guests",
+            "excluded_vmids",
             "vmids",
             "exclude",
             "dumpdir",
