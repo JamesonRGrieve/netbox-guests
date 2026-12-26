@@ -5,7 +5,7 @@ NetBox-native modeling of Proxmox **guests** (LXC containers + KVM VMs) as inten
 source of truth for the `jamesonrgrieve/proxmox` Tofu provider, **superseding
 `netbox-proxbox`**.
 
-**Status:** tested on NetBox 4.6.1 and 4.7.7 with PostgreSQL on a build runner: migrations, every model, form, API and page, with 100% line coverage. Not yet run on a production NetBox.
+**Status:** tested on NetBox 4.6.1 and 4.7.7 with PostgreSQL on a build runner: migrations, every model, form, API and page, with 100% line coverage. Running on a production NetBox 4.6.1 since 2026-12-26 (commit ceac6b2).
 See **[DESIGN.md](DESIGN.md)** — model, the native-VM-plus-CF approach, the `hv/pve`
 de-hardcoding rationale, and migration — and **[CLAUDE.md](CLAUDE.md)** (architecture + test
 discipline). Pairs with the sibling [`netbox-services`](../netbox-services) (application layer).
