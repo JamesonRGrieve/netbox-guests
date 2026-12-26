@@ -157,7 +157,11 @@ class BackupJobTable(NetBoxTable):
     )
     vmids: tables.Column = tables.Column(verbose_name="VMIDs", orderable=False)
     selection: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
-    excluded_vmids: tables.Column = tables.Column(accessor="exclude", verbose_name="Excluded VMIDs", orderable=False)
+    # Every VMID the job leaves out (excluded guests and typed VMIDs); excluded_vmids is the typed part alone.
+    exclude: tables.Column = tables.Column(verbose_name="Excluded VMIDs", orderable=False)
+    excluded_vmids: columns.ArrayColumn = columns.ArrayColumn(
+        empty_values=NO_ITEMS, verbose_name="VMIDs not in NetBox", orderable=False
+    )
     compress: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
     run_on_node_only: columns.BooleanColumn = columns.BooleanColumn()
     protected: columns.BooleanColumn = columns.BooleanColumn()
@@ -182,6 +186,7 @@ class BackupJobTable(NetBoxTable):
             "selection",
             "pool",
             "vmids",
+            "exclude",
             "excluded_vmids",
             "dumpdir",
             "run_on_node_only",
@@ -204,13 +209,13 @@ class BackupJobTable(NetBoxTable):
             "enabled",
             "selection",
             "vmids",
-            "excluded_vmids",
+            "exclude",
         )
 
     def render_vmids(self, value: Iterable[Any]) -> str:
         return ", ".join(str(v) for v in value) or "—"
 
-    def render_excluded_vmids(self, value: Iterable[Any]) -> str:
+    def render_exclude(self, value: Iterable[Any]) -> str:
         return ", ".join(str(v) for v in value) or "—"
 
 

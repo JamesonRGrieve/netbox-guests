@@ -157,9 +157,17 @@ class BackupJobModelTest(TestCase):
         table: Any = _tables.BackupJobTable(
             BackupJob.objects.filter(pk__in=(everything.pk, listing.pk)).order_by("job_id")
         )
-        self.assertIn("excluded_vmids", table.Meta.default_columns)
-        cells = [(str(row.get_cell("vmids")), str(row.get_cell("excluded_vmids"))) for row in table.rows]
+        self.assertIn("exclude", table.Meta.default_columns)
+        cells = [(str(row.get_cell("vmids")), str(row.get_cell("exclude"))) for row in table.rows]
         self.assertEqual(cells, [("—", "101, 102"), ("103", "—")])
+
+    def test_the_list_joins_typed_and_guest_exclusions(self) -> None:
+        job = make_job(self.core, job_id="runners", selection=ALL, excluded_vmids=[58133])
+        job.excluded_guests.add(make_profile("ct-t4", self.core, 104))
+        table: Any = _tables.BackupJobTable(BackupJob.objects.filter(pk=job.pk))
+        row = table.rows[0]
+        self.assertEqual(str(row.get_cell("exclude")), "104, 58133")
+        self.assertIn("58133", str(row.get_cell("excluded_vmids")))
 
     def test_job_id_unique_per_node_not_fleet_wide(self) -> None:
         make_job(self.core, job_id="backup-1")
