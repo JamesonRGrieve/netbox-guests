@@ -2,8 +2,8 @@
 # Hand-authored migration (NetBox disables makemigrations in production). Verify with:
 #   python manage.py makemigrations netbox_guests --check --dry-run   (on a dev/ephemeral NetBox)
 #
-# BackupJob covers every key PVE 9.2 stores on a /cluster/backup job (operator 2026-12-22, Hub
-# Meta card 495: "it's supposed to have full coverage"):
+# BackupJob covers every key PVE 9.2 stores on a /cluster/backup job (operator 2026-12-22:
+# "it's supposed to have full coverage"):
 # * a guest can be in several jobs: GuestProfile.backup_job (FK) becomes backup_jobs (M2M); each
 #   existing link is copied before the FK is dropped, and the reverse copies the first link back;
 # * selection (vmid / all / pool), pool and excluded_guests for PVE's all/exclude/pool keys;

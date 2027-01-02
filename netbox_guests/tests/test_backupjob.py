@@ -244,11 +244,11 @@ class BackupJobModelTest(TestCase):
             with self.subTest(field=field), self.assertRaises(ValidationError):
                 _job(self.core, **{field: value}).full_clean()
 
-    def test_the_hub_jobs_as_read_on_2026_12_22_are_valid(self) -> None:
-        """The three live jobs Hub Infrastructure has to adopt with no difference."""
+    def test_jobs_as_read_from_a_live_node_are_valid(self) -> None:
+        """Live jobs that have to be adopted with no difference."""
         _job(
             self.core,
-            storage="backup-zephyrex",
+            storage="backup-main",
             selection=ALL,
             notes_template="{{guestname}}",
             notification_mode=BackupNotificationModeChoices.NOTIFICATION_SYSTEM,
